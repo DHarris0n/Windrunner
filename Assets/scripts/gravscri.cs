@@ -37,7 +37,7 @@ public class gravscri : MonoBehaviour {
     {
         if (value.isPressed)
         {
-            cf.force = new Vector3(0, 25, 0);
+            cf.force += new Vector3(0, 100, 0);
         }
     }
 
@@ -45,7 +45,7 @@ public class gravscri : MonoBehaviour {
     {
         if (value.isPressed)
         {
-            cf.force = new Vector3(0, -25, 0);
+            cf.force -= new Vector3(0, 100, 0);
         }
     }
     void OnMove(InputValue value)
