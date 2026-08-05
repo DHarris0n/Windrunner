@@ -6,13 +6,11 @@ using UnityEngine.InputSystem;
 
 public class gravscri : MonoBehaviour {
 
-    public InputActionReference move;
-
     public ConstantForce cf;
     public Rigidbody rb;
 
-    public float moveSpeed;
-    private Vector3 moveDir;
+    public bool wallCheck;
+    public LayerMask whatIsGround;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
@@ -23,33 +21,30 @@ public class gravscri : MonoBehaviour {
 
     private void FixedUpdate()
     {
-        rb.linearVelocity = new Vector3(x:moveDir.x * moveSpeed, 0, z:moveDir.z * moveSpeed);
+        Vector3 forward = transform.TransformDirection(Vector3.forward) * 10;
+        Debug.DrawRay(transform.position, forward, Color.red);
     }
 
-    // Update is called once per frame
-    void Update()
-    {
-        Debug.Log(moveDir);
-        moveDir = move.action.ReadValue<Vector3>();
-    }
-
-    void OnAttack(InputValue value)
+    public void OnAttack(InputValue value)
     {
         if (value.isPressed)
         {
-            cf.force += new Vector3(0, 100, 0);
+
+            wallCheck = Physics.Raycast(transform.position, Vector3.forward, 100f, whatIsGround);
+
+            Debug.Log(wallCheck);
+
+            //cf.force += new Vector3(0, 50, 0);
         }
     }
 
-    void OnRightClick(InputValue value)
+    public void OnRightClick(InputValue value)
     {
         if (value.isPressed)
         {
-            cf.force -= new Vector3(0, 100, 0);
+            wallCheck = false;
+
+            Debug.Log(wallCheck);
         }
-    }
-    void OnMove(InputValue value)
-    {
-        moveDir = value.Get<Vector3>();
     }
 }
