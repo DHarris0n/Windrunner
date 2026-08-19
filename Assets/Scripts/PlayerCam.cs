@@ -49,9 +49,12 @@ public class PlayerCam : MonoBehaviour
         xRotation = Mathf.Clamp(xRotation, -90f, 90f);
 
         transform.rotation = Quaternion.Euler(xRotation, yRotation, zRotation);
-        rb.MoveRotation(Quaternion.Euler(0, yRotation, 0));
 
-        orientation.rotation = Quaternion.Euler(0, yRotation, zRotation);
+        //issue
+        rb.MoveRotation(Quaternion.Euler(transform.rotation.x, yRotation, transform.rotation.z));
+
+
+        orientation.rotation = Quaternion.Euler(transform.rotation.x, yRotation, zRotation);
 
 
     }
