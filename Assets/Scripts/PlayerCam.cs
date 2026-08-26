@@ -1,23 +1,26 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 
 public class PlayerCam : MonoBehaviour
 {
-
+    [Header("Input")]
     public InputActionReference look;
     public InputActionReference rotate;
 
-    public float sensX;
-    public float sensY;
-    public float sensZ;
+    [Header("Sensitivity")]
+    public float sensX = 100f;
+    public float sensY = 100f;
+    public float sensZ = 100f;
 
+    [Header("References")]
     public Transform orientation;
-    public Rigidbody rb;
+    public GravScri gravity;
 
-    float xRotation;
-    float yRotation;
-    float zRotation;
+    [Header("Camera")]
+    public Transform cameraTransform;
+
+    private float xRotation;
+    private float zRotation;
 
     private Vector2 camDir;
     private Vector2 camRot;
@@ -25,47 +28,94 @@ public class PlayerCam : MonoBehaviour
     private void Start()
     {
         Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = true;
+        Cursor.visible = false;
     }
 
-    private void FixedUpdate()
+    private void Update()
     {
         camDir = look.action.ReadValue<Vector2>();
         camRot = rotate.action.ReadValue<Vector2>();
 
-        Debug.Log(camRot);
+        float mouseX =
+            camDir.x * sensX * Time.deltaTime;
 
-        float mouseX = camDir.x * Time.deltaTime * sensX;
-        float mouseY = camDir.y * Time.deltaTime * sensY;
+        float mouseY =
+            camDir.y * sensY * Time.deltaTime;
 
-        float scrollZ = camRot.y * Time.deltaTime * sensZ;
+        float roll =
+            camRot.y * sensZ * Time.deltaTime;
 
-        Debug.Log(scrollZ);
+        // Rotate character around current gravity up
+        Quaternion yaw = Quaternion.AngleAxis(
+            mouseX,
+            gravity.TargetUp
+        );
 
-        yRotation += mouseX;
+        orientation.rotation =
+            yaw * orientation.rotation;
+
+        // Camera pitch
         xRotation -= mouseY;
-        zRotation += scrollZ;
 
-        xRotation = Mathf.Clamp(xRotation, -90f, 90f);
+        // Camera roll
+        zRotation += roll;
 
-        transform.rotation = Quaternion.Euler(xRotation, yRotation, zRotation);
+        xRotation = Mathf.Clamp(
+            xRotation,
+            -90f,
+            90f
+        );
 
-        //issue
-        rb.MoveRotation(Quaternion.Euler(transform.rotation.x, yRotation, transform.rotation.z));
-
-
-        orientation.rotation = Quaternion.Euler(transform.rotation.x, yRotation, zRotation);
-
-
+        UpdateCamera();
     }
 
-    void OnLook(InputValue value)
+    private void UpdateCamera()
+    {
+        Vector3 up =
+            gravity.TargetUp.normalized;
+
+        Vector3 forward =
+            Vector3.ProjectOnPlane(
+                orientation.forward,
+                up
+            );
+
+        if (forward.sqrMagnitude < 0.001f)
+            return;
+
+        forward.Normalize();
+
+        Quaternion baseRotation =
+            Quaternion.LookRotation(
+                forward,
+                up
+            );
+
+        Quaternion pitch =
+            Quaternion.AngleAxis(
+                xRotation,
+                Vector3.right
+            );
+
+        Quaternion roll =
+            Quaternion.AngleAxis(
+                zRotation,
+                Vector3.forward
+            );
+
+        transform.rotation =
+            baseRotation *
+            pitch *
+            roll;
+    }
+
+    private void OnLook(InputValue value)
     {
         camDir = value.Get<Vector2>();
     }
 
-    void OnRotate(InputValue value)
+    private void OnRotate(InputValue value)
     {
-        camRot = value.Get<Vector3>();
+        camRot = value.Get<Vector2>();
     }
 }

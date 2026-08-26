@@ -1,75 +1,98 @@
-using Unity.VisualScripting;
-using UnityEditor.Experimental;
-using UnityEditor.Experimental.GraphView;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using static UnityEngine.Tilemaps.Tilemap;
 
-public class gravscri : MonoBehaviour {
-
-    public ConstantForce cf;
-    public Rigidbody rb;
-
-    public bool wallCheck;
-    public Transform orientation;
+public class GravScri : MonoBehaviour
+{
     public LayerMask whatIsGround;
 
-    public float xRotation = 0;
-    public float zRotation = 0;
+    [Header("Gravity")]
+    public float gravityStrength = 20f;
 
-    public Vector2 camDir;
-    public GameObject objectToSpawn;
+    [Header("Rotation")]
+    public float rotationSpeed = 3f;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Awake()
+    private Rigidbody rb;
+
+    private Vector3 targetUp = Vector3.up;
+    private Vector3 desiredUp = Vector3.up;
+
+    public Vector3 TargetUp => targetUp;
+
+    private void Awake()
     {
         rb = GetComponent<Rigidbody>();
-        cf = GetComponent<ConstantForce>();
-    }
 
+        rb.freezeRotation = true;
+    }
 
     private void FixedUpdate()
     {
-        Vector3 forward = transform.TransformDirection(Vector3.forward) * 10;
-        Debug.DrawRay(transform.position, forward, Color.red);
+        targetUp = Vector3.Slerp(
+            targetUp,
+            desiredUp,
+            rotationSpeed * Time.fixedDeltaTime
+        );
+
+        rb.AddForce(
+            -targetUp * gravityStrength,
+            ForceMode.Acceleration
+        );
+
+        AlignPlayer();
     }
 
-    public void OnAttack(InputValue value)
+    // =====================================================
+    // SET GRAVITY
+    // =====================================================
+
+    public void SetGravity(Vector3 newUp)
     {
-        
-        Vector3 forward = transform.TransformDirection(Vector3.forward) * 10;
+        if (newUp.sqrMagnitude < 0.001f)
+            return;
 
-        if (value.isPressed)
-        {
-
-            // Create a ray from the camera through the mouse position
-            RaycastHit hit;
-
-            // Execute the raycast
-            if (Physics.Raycast(transform.position, forward, out hit, 100f, whatIsGround))
-            {
-                // OPTION 2: Calculate a rotation that aligns with the ground surface normal
-                // This points the "Up" vector (Vector3.up) towards the surface normal
-                Quaternion surfaceAlignment = Quaternion.FromToRotation(Vector3.up, hit.normal);
-
-                // Spawn the new object at the hit point, aligned flat against the surface
-                Instantiate(objectToSpawn, hit.point, surfaceAlignment);
-            }
-        }
+        desiredUp = newUp.normalized;
     }
-        
 
-public void OnRightClick(InputValue value)
+    // =====================================================
+    // ALIGN PLAYER
+    // =====================================================
+
+    private void AlignPlayer()
     {
-        if (value.isPressed)
-        {
-            wallCheck = false;
+        Vector3 forward = Vector3.ProjectOnPlane(
+            transform.forward,
+            targetUp
+        );
 
-            Debug.Log(wallCheck);
-        }
+        if (forward.sqrMagnitude < 0.001f)
+            return;
+
+        forward.Normalize();
+
+        Quaternion targetRotation = Quaternion.LookRotation(
+            forward,
+            targetUp
+        );
+
+        Quaternion newRotation = Quaternion.Slerp(
+            rb.rotation,
+            targetRotation,
+            rotationSpeed * Time.fixedDeltaTime
+        );
+
+        rb.MoveRotation(newRotation);
+    }
+
+    // =====================================================
+    // DEBUG
+    // =====================================================
+
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = Color.blue;
+
+        Gizmos.DrawRay(
+            transform.position,
+            -targetUp * 3f
+        );
     }
 }
-
-
-
-
