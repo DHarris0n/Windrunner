@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(-50)]
 public class Surgebinding : MonoBehaviour
 {
     [Header("References")]
@@ -11,6 +12,7 @@ public class Surgebinding : MonoBehaviour
     [Header("Input")]
     public InputActionReference lash;
     public InputActionReference reverseLash;
+    public InputActionReference resetLash;
 
     [Header("Lashing")]
     public float lashRange = 100f;
@@ -26,6 +28,7 @@ public class Surgebinding : MonoBehaviour
 
     [Header("Reverse Lashing")]
     public float reverseLashForce = 20f;
+
     public float reverseLashCost = 1f;
 
     private void Awake()
@@ -35,24 +38,44 @@ public class Surgebinding : MonoBehaviour
 
         if (gravity == null)
             gravity = GetComponent<GravScri>();
+
+        if (gravity == null)
+        {
+            Debug.LogError(
+                "Surgebinding requires a GravScri reference.",
+                this
+            );
+
+            enabled = false;
+        }
     }
 
     private void OnEnable()
     {
-        if (lash != null)
-            lash.action.Enable();
-
-        if (reverseLash != null)
-            reverseLash.action.Enable();
+        EnableAction(lash);
+        EnableAction(reverseLash);
+        EnableAction(resetLash);
     }
 
     private void OnDisable()
     {
-        if (lash != null)
-            lash.action.Disable();
+        DisableAction(lash);
+        DisableAction(reverseLash);
+        DisableAction(resetLash);
+    }
 
-        if (reverseLash != null)
-            reverseLash.action.Disable();
+    private void EnableAction(
+        InputActionReference action)
+    {
+        if (action != null)
+            action.action.Enable();
+    }
+
+    private void DisableAction(
+        InputActionReference action)
+    {
+        if (action != null)
+            action.action.Disable();
     }
 
     private void Update()
@@ -68,6 +91,12 @@ public class Surgebinding : MonoBehaviour
         {
             PerformReverseLash();
         }
+
+        if (resetLash != null &&
+            resetLash.action.WasPressedThisFrame())
+        {
+            ResetLashing();
+        }
     }
 
     // =====================================================
@@ -76,21 +105,23 @@ public class Surgebinding : MonoBehaviour
 
     private void PerformLash()
     {
-        if (!TryGetSurface(out RaycastHit hit))
+        if (!TryGetSurface(
+            out RaycastHit hit))
+        {
             return;
+        }
 
-        // hit.normal points away from the surface.
-        // GravScri uses -targetUp as gravity,
-        // so this makes gravity pull toward the surface.
-        Vector3 lashDirection = hit.normal;
+        Vector3 surfaceNormal =
+            hit.normal;
 
         gravity.SetGravity(
-            lashDirection
+            surfaceNormal,
+            normalLashMultiplier
         );
 
         Debug.DrawRay(
             hit.point,
-            lashDirection * 5f,
+            surfaceNormal * 5f,
             Color.cyan,
             2f
         );
@@ -107,27 +138,24 @@ public class Surgebinding : MonoBehaviour
 
     public void StrongLash()
     {
-        if (!TryGetSurface(out RaycastHit hit))
+        if (!TryGetSurface(
+            out RaycastHit hit))
+        {
             return;
+        }
 
-        Vector3 lashDirection =
+        Vector3 surfaceNormal =
             hit.normal;
 
+        // Strong Lashing is now persistent.
         gravity.SetGravity(
-            lashDirection
-        );
-
-        // Additional force for the Strong Lashing.
-        rb.AddForce(
-            -lashDirection *
-            gravity.gravityStrength *
-            (strongLashMultiplier - 1f),
-            ForceMode.Acceleration
+            surfaceNormal,
+            strongLashMultiplier
         );
 
         Debug.DrawRay(
             hit.point,
-            lashDirection * 5f,
+            surfaceNormal * 5f,
             Color.blue,
             2f
         );
@@ -144,19 +172,23 @@ public class Surgebinding : MonoBehaviour
 
     private void PerformReverseLash()
     {
-        if (!TryGetSurface(out RaycastHit hit))
+        if (!TryGetSurface(
+            out RaycastHit hit))
+        {
             return;
+        }
 
-        // hit.normal points away from the surface.
-        // This currently launches the player away from it.
         Vector3 direction =
             hit.normal;
 
-        rb.AddForce(
-            direction *
-            reverseLashForce,
-            ForceMode.Impulse
-        );
+        if (rb != null)
+        {
+            rb.AddForce(
+                direction *
+                reverseLashForce,
+                ForceMode.Impulse
+            );
+        }
 
         Debug.DrawRay(
             hit.point,
@@ -172,6 +204,22 @@ public class Surgebinding : MonoBehaviour
     }
 
     // =====================================================
+    // RESET LASHING
+    // =====================================================
+
+    public void ResetLashing()
+    {
+        if (gravity == null)
+            return;
+
+        gravity.ResetGravity();
+
+        Debug.Log(
+            "Lashing reset to normal gravity."
+        );
+    }
+
+    // =====================================================
     // SURFACE DETECTION
     // =====================================================
 
@@ -183,10 +231,14 @@ public class Surgebinding : MonoBehaviour
         if (cameraTransform == null)
             return false;
 
-        Ray ray = new Ray(
-            cameraTransform.position,
-            cameraTransform.forward
-        );
+        if (gravity == null)
+            return false;
+
+        Ray ray =
+            new Ray(
+                cameraTransform.position,
+                cameraTransform.forward
+            );
 
         return Physics.Raycast(
             ray,

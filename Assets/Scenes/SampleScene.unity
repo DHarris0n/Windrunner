@@ -630,6 +630,7 @@ MonoBehaviour:
   orientation: {fileID: 25082723}
   gravity: {fileID: 2066946824}
   cameraTransform: {fileID: 330585546}
+  gravityCameraSmooth: 8
 --- !u!114 &330585549
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1675,13 +1676,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2022136712}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0.8973312, w: 0.44135785}
-  m_LocalPosition: {x: 12.1, y: -1.1, z: 0}
+  m_LocalRotation: {x: -0.94659656, y: -0.3224207, z: -0.0000026375055, w: -0.0000009834766}
+  m_LocalPosition: {x: 10.26, y: 0.74, z: 0}
   m_LocalScale: {x: 21.678, y: 1, z: 31.683}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 85646039}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: -127.619}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: -217.619}
 --- !u!65 &2022136714
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1760,6 +1761,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2022136712}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2033121471
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc1515ab76e54f068e2f2207940fab32, type: 3}
+  m_Name: Player/ResetLash
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
+  m_Asset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  m_ActionId: 24d6ee86-ef96-441c-a048-50216389da89
 --- !u!1 &2066946809
 GameObject:
   m_ObjectHideFlags: 0
@@ -1998,6 +2013,7 @@ MonoBehaviour:
   wallStickForce: 8
   wallRunGravity: 3
   wallRunDuration: 1.5
+  wallRunRequiresInput: 1
   wallJumpForce: 10
   wallJumpAwayForce: 8
   dashForce: 20
@@ -2036,11 +2052,9 @@ MonoBehaviour:
   gravity: {fileID: 2066946824}
   cameraTransform: {fileID: 330585546}
   rb: {fileID: 2066946822}
-  whatIsGround:
-    serializedVersion: 2
-    m_Bits: 64
   lash: {fileID: 1642499081}
   reverseLash: {fileID: 494558088}
+  resetLash: {fileID: 2033121471}
   lashRange: 100
   normalLashMultiplier: 1
   strongLashMultiplier: 2

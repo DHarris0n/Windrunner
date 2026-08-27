@@ -6,6 +6,10 @@ public class MoveCamera : MonoBehaviour
 
     private void LateUpdate()
     {
-        transform.position = cameraPosition.position;
+        if (cameraPosition == null)
+            return;
+
+        transform.position =
+            cameraPosition.position;
     }
 }
