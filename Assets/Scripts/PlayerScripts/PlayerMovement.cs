@@ -113,12 +113,10 @@ public class PlayerMovement : MonoBehaviour
 
     public float wallStickForce = 8f;
 
-    [Tooltip("Target gravity strength while wall-running.")]
     public float wallRunGravity = 3f;
 
     public float wallRunDuration = 1.5f;
 
-    [Tooltip("Wall-running requires movement input.")]
     public bool wallRunRequiresInput = true;
 
     private bool wallRunning;
@@ -212,7 +210,8 @@ public class PlayerMovement : MonoBehaviour
             transform.localScale.y;
 
         if (gravity == null)
-            gravity = GetComponent<GravScri>();
+            gravity =
+                GetComponent<GravScri>();
     }
 
     // =====================================================
@@ -276,7 +275,6 @@ public class PlayerMovement : MonoBehaviour
 
         HandleDashInput();
 
-        // Proper jump buffering.
         TryConsumeBufferedJump();
     }
 
@@ -341,19 +339,20 @@ public class PlayerMovement : MonoBehaviour
         Vector3 up =
             gravity.TargetUp;
 
+        Transform look =
+            orientation != null
+                ? orientation
+                : transform;
+
         Vector3 forward =
             Vector3.ProjectOnPlane(
-                orientation != null
-                    ? orientation.forward
-                    : transform.forward,
+                look.forward,
                 up
             );
 
         Vector3 right =
             Vector3.ProjectOnPlane(
-                orientation != null
-                    ? orientation.right
-                    : transform.right,
+                look.right,
                 up
             );
 
@@ -393,15 +392,15 @@ public class PlayerMovement : MonoBehaviour
         {
             acceleration =
                 moveDirection.sqrMagnitude > 0.01f
-                ? groundAcceleration
-                : groundDeceleration;
+                    ? groundAcceleration
+                    : groundDeceleration;
         }
         else
         {
             acceleration =
                 moveDirection.sqrMagnitude > 0.01f
-                ? airAcceleration
-                : airDeceleration;
+                    ? airAcceleration
+                    : airDeceleration;
         }
 
         horizontalVelocity =
@@ -553,10 +552,6 @@ public class PlayerMovement : MonoBehaviour
         {
             slideTimer -=
                 Time.deltaTime;
-
-            // Do not immediately stop the slide.
-            // Once the timer reaches zero,
-            // SlideMovement switches to braking.
         }
 
         if (wallRunning)
@@ -762,7 +757,6 @@ public class PlayerMovement : MonoBehaviour
 
         if (slideTimer > 0f)
         {
-            // Accelerate toward slide speed.
             horizontal =
                 Vector3.MoveTowards(
                     horizontal,
@@ -774,9 +768,6 @@ public class PlayerMovement : MonoBehaviour
         }
         else
         {
-            // Once the slide duration ends,
-            // brake instead of accelerating and
-            // decelerating at the same time.
             horizontal =
                 Vector3.MoveTowards(
                     horizontal,
@@ -815,8 +806,6 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        // Prevent simply falling beside a wall
-        // from automatically starting a wall run.
         if (wallRunRequiresInput &&
             Mathf.Abs(horizontalInput) < 0.01f &&
             Mathf.Abs(verticalInput) < 0.01f)
@@ -828,14 +817,14 @@ public class PlayerMovement : MonoBehaviour
         Vector3 up =
             gravity.TargetUp;
 
-        Vector3 baseRight =
+        Transform look =
             orientation != null
-                ? orientation.right
-                : transform.right;
+                ? orientation
+                : transform;
 
         Vector3 right =
             Vector3.ProjectOnPlane(
-                baseRight,
+                look.right,
                 up
             );
 
@@ -911,22 +900,20 @@ public class PlayerMovement : MonoBehaviour
 
         newDirection.Normalize();
 
-        Transform lookTransform =
+        Transform look =
             orientation != null
                 ? orientation
                 : transform;
 
         if (Vector3.Dot(
             newDirection,
-            lookTransform.forward
+            look.forward
         ) < 0f)
         {
             newDirection =
                 -newDirection;
         }
 
-        // Store the direction when the wall run starts.
-        // Don't recalculate its sign every frame.
         if (!wasAlreadyWallRunning)
         {
             wallRunDirection =
@@ -973,20 +960,12 @@ public class PlayerMovement : MonoBehaviour
             horizontal +
             gravityVelocity;
 
-        // Stick to wall.
         rb.AddForce(
             -wallNormal *
             wallStickForce,
             ForceMode.Acceleration
         );
 
-        // GravScri already applies:
-        //
-        // gravityStrength * gravityMultiplier
-        //
-        // Counteract enough of it so that the
-        // effective wall-run gravity becomes
-        // wallRunGravity.
         float normalGravity =
             gravity.GravityStrength *
             gravity.GravityMultiplier;
@@ -1024,8 +1003,6 @@ public class PlayerMovement : MonoBehaviour
 
         StopWallRun();
 
-        // Remove downward velocity so the wall jump
-        // isn't weakened by a fast fall.
         Vector3 vertical =
             Vector3.Project(
                 velocity,
@@ -1091,31 +1068,27 @@ public class PlayerMovement : MonoBehaviour
         Vector3 up =
             gravity.TargetUp;
 
-        Transform lookTransform =
+        Transform look =
             orientation != null
                 ? orientation
                 : transform;
 
         Vector3 forward =
             Vector3.ProjectOnPlane(
-                lookTransform.forward,
+                look.forward,
                 up
             );
 
         Vector3 right =
             Vector3.ProjectOnPlane(
-                lookTransform.right,
+                look.right,
                 up
             );
 
         if (forward.sqrMagnitude < 0.001f)
-            forward = Vector3.Cross(
-                right,
-                up
-            );
+            return;
 
-        if (forward.sqrMagnitude > 0.001f)
-            forward.Normalize();
+        forward.Normalize();
 
         if (right.sqrMagnitude > 0.001f)
             right.Normalize();

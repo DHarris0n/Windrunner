@@ -9,6 +9,7 @@ public class GravScri : MonoBehaviour
     public float gravityStrength = 20f;
 
     [Header("Rotation")]
+    [Tooltip("How quickly the player rotates toward the new gravity direction.")]
     public float rotationSpeed = 3f;
 
     private Rigidbody rb;
@@ -19,8 +20,11 @@ public class GravScri : MonoBehaviour
     private float gravityMultiplier = 1f;
     private float desiredGravityMultiplier = 1f;
 
-    public Vector3 TargetUp =>
-        targetUp;
+    [Header("Rotation Control")]
+    [Tooltip("When true, gravity changes but the player does not rotate.")]
+    public bool disableRotation = true;
+
+    public Vector3 TargetUp => targetUp;
 
     public float GravityStrength =>
         gravityStrength;
@@ -30,8 +34,7 @@ public class GravScri : MonoBehaviour
 
     private void Awake()
     {
-        rb =
-            GetComponent<Rigidbody>();
+        rb = GetComponent<Rigidbody>();
 
         if (rb == null)
         {
@@ -55,6 +58,7 @@ public class GravScri : MonoBehaviour
                 Time.fixedDeltaTime
             );
 
+        // Smooth gravity direction.
         targetUp =
             Vector3.Slerp(
                 targetUp,
@@ -62,6 +66,7 @@ public class GravScri : MonoBehaviour
                 rotationT
             ).normalized;
 
+        // Smooth gravity strength.
         gravityMultiplier =
             Mathf.Lerp(
                 gravityMultiplier,
@@ -69,6 +74,7 @@ public class GravScri : MonoBehaviour
                 rotationT
             );
 
+        // Apply gravity.
         rb.AddForce(
             -targetUp *
             gravityStrength *
@@ -76,7 +82,11 @@ public class GravScri : MonoBehaviour
             ForceMode.Acceleration
         );
 
-        AlignPlayer();
+        // Only rotate the player when rotation is enabled.
+        if (!disableRotation)
+        {
+            AlignPlayer();
+        }
     }
 
     // =====================================================
@@ -124,7 +134,21 @@ public class GravScri : MonoBehaviour
     }
 
     // =====================================================
-    // RESET GRAVITY
+    // ROTATION
+    // =====================================================
+
+    public void EnableRotation()
+    {
+        disableRotation = false;
+    }
+
+    public void DisableRotation()
+    {
+        disableRotation = true;
+    }
+
+    // =====================================================
+    // RESET
     // =====================================================
 
     public void ResetGravity()
@@ -134,7 +158,42 @@ public class GravScri : MonoBehaviour
 
         desiredGravityMultiplier =
             1f;
+
+        targetUp =
+            Vector3.up;
+
+        gravityMultiplier =
+            1f;
+
+        // Reset the player's physical rotation.
+        Vector3 currentForward =
+            transform.forward;
+
+        Vector3 flatForward =
+            Vector3.ProjectOnPlane(
+                currentForward,
+                Vector3.up
+            );
+
+        if (flatForward.sqrMagnitude <
+            0.001f)
+        {
+            flatForward =
+                Vector3.forward;
+        }
+
+        flatForward.Normalize();
+
+        Quaternion uprightRotation =
+            Quaternion.LookRotation(
+                flatForward,
+                Vector3.up
+            );
+
+        rb.rotation =
+            uprightRotation;
     }
+
 
     // =====================================================
     // ALIGN PLAYER
@@ -142,22 +201,34 @@ public class GravScri : MonoBehaviour
 
     private void AlignPlayer()
     {
+        Vector3 up =
+            targetUp.normalized;
+
+        // Preserve the player's current facing direction
+        // as much as possible while changing UP.
         Vector3 forward =
+            rb.rotation *
+            Vector3.forward;
+
+        forward =
             Vector3.ProjectOnPlane(
-                transform.forward,
-                targetUp
+                forward,
+                up
             );
 
-        if (forward.sqrMagnitude < 0.001f)
+        if (forward.sqrMagnitude <
+            0.001f)
         {
             forward =
                 Vector3.ProjectOnPlane(
-                    transform.forward,
-                    targetUp
+                    rb.rotation *
+                    Vector3.right,
+                    up
                 );
         }
 
-        if (forward.sqrMagnitude < 0.001f)
+        if (forward.sqrMagnitude <
+            0.001f)
             return;
 
         forward.Normalize();
@@ -165,7 +236,7 @@ public class GravScri : MonoBehaviour
         Quaternion targetRotation =
             Quaternion.LookRotation(
                 forward,
-                targetUp
+                up
             );
 
         Quaternion newRotation =
@@ -183,18 +254,29 @@ public class GravScri : MonoBehaviour
         );
     }
 
+
     // =====================================================
     // DEBUG
     // =====================================================
 
     private void OnDrawGizmos()
     {
+        // Gravity direction.
         Gizmos.color =
             Color.blue;
 
         Gizmos.DrawRay(
             transform.position,
             -targetUp * 3f
+        );
+
+        // Player UP / surface normal.
+        Gizmos.color =
+            Color.green;
+
+        Gizmos.DrawRay(
+            transform.position,
+            targetUp * 2f
         );
     }
 }

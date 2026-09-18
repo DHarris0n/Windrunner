@@ -14,6 +14,9 @@ public class Surgebinding : MonoBehaviour
     public InputActionReference reverseLash;
     public InputActionReference resetLash;
 
+    [Tooltip("Press this to rotate toward the active Lashing.")]
+    public InputActionReference rotateLash;
+
     [Header("Lashing")]
     public float lashRange = 100f;
 
@@ -30,6 +33,12 @@ public class Surgebinding : MonoBehaviour
     public float reverseLashForce = 20f;
 
     public float reverseLashCost = 1f;
+
+    private bool hasActiveLash;
+
+    // =====================================================
+    // AWAKE
+    // =====================================================
 
     private void Awake()
     {
@@ -50,11 +59,16 @@ public class Surgebinding : MonoBehaviour
         }
     }
 
+    // =====================================================
+    // ENABLE
+    // =====================================================
+
     private void OnEnable()
     {
         EnableAction(lash);
         EnableAction(reverseLash);
         EnableAction(resetLash);
+        EnableAction(rotateLash);
     }
 
     private void OnDisable()
@@ -62,6 +76,7 @@ public class Surgebinding : MonoBehaviour
         DisableAction(lash);
         DisableAction(reverseLash);
         DisableAction(resetLash);
+        DisableAction(rotateLash);
     }
 
     private void EnableAction(
@@ -77,6 +92,10 @@ public class Surgebinding : MonoBehaviour
         if (action != null)
             action.action.Disable();
     }
+
+    // =====================================================
+    // UPDATE
+    // =====================================================
 
     private void Update()
     {
@@ -97,10 +116,16 @@ public class Surgebinding : MonoBehaviour
         {
             ResetLashing();
         }
+
+        if (rotateLash != null &&
+            rotateLash.action.WasPressedThisFrame())
+        {
+            RotateToLash();
+        }
     }
 
     // =====================================================
-    // NORMAL LASHING
+    // NORMAL LASH
     // =====================================================
 
     private void PerformLash()
@@ -112,12 +137,18 @@ public class Surgebinding : MonoBehaviour
         }
 
         Vector3 surfaceNormal =
-            hit.normal;
+            hit.normal.normalized;
 
+        // Gravity points toward the surface.
         gravity.SetGravity(
             surfaceNormal,
             normalLashMultiplier
         );
+
+        // Don't rotate yet.
+        gravity.DisableRotation();
+
+        hasActiveLash = true;
 
         Debug.DrawRay(
             hit.point,
@@ -133,7 +164,7 @@ public class Surgebinding : MonoBehaviour
     }
 
     // =====================================================
-    // STRONG LASHING
+    // STRONG LASH
     // =====================================================
 
     public void StrongLash()
@@ -145,13 +176,17 @@ public class Surgebinding : MonoBehaviour
         }
 
         Vector3 surfaceNormal =
-            hit.normal;
+            hit.normal.normalized;
 
-        // Strong Lashing is now persistent.
         gravity.SetGravity(
             surfaceNormal,
             strongLashMultiplier
         );
+
+        // Don't rotate until requested.
+        gravity.DisableRotation();
+
+        hasActiveLash = true;
 
         Debug.DrawRay(
             hit.point,
@@ -167,7 +202,30 @@ public class Surgebinding : MonoBehaviour
     }
 
     // =====================================================
-    // REVERSE LASHING
+    // ROTATE TO LASH
+    // =====================================================
+
+    private void RotateToLash()
+    {
+        if (!hasActiveLash)
+        {
+            Debug.Log(
+                "No active Lashing."
+            );
+
+            return;
+        }
+
+        gravity.EnableRotation();
+
+        Debug.Log(
+            "Player rotation enabled. " +
+            "Rotating feet toward surface."
+        );
+    }
+
+    // =====================================================
+    // REVERSE LASH
     // =====================================================
 
     private void PerformReverseLash()
@@ -179,7 +237,7 @@ public class Surgebinding : MonoBehaviour
         }
 
         Vector3 direction =
-            hit.normal;
+            hit.normal.normalized;
 
         if (rb != null)
         {
@@ -204,7 +262,7 @@ public class Surgebinding : MonoBehaviour
     }
 
     // =====================================================
-    // RESET LASHING
+    // RESET
     // =====================================================
 
     public void ResetLashing()
@@ -214,10 +272,16 @@ public class Surgebinding : MonoBehaviour
 
         gravity.ResetGravity();
 
+        hasActiveLash = false;
+
+        // Make sure rotation is enabled again.
+        gravity.disableRotation = false;
+
         Debug.Log(
-            "Lashing reset to normal gravity."
+            "Lashing and player rotation reset."
         );
     }
+
 
     // =====================================================
     // SURFACE DETECTION

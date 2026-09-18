@@ -21,21 +21,15 @@ public class PlayerCam : MonoBehaviour
     public Transform cameraTransform;
 
     [Header("Gravity Camera")]
-    [Tooltip("How quickly the camera aligns with a new gravity direction.")]
     public float gravityCameraSmooth = 8f;
 
     private float xRotation;
     private float zRotation;
-    private float yawRotation;
 
-    private Vector2 camDir;
-    private Vector2 camRot;
+    private Vector3 cameraUp = Vector3.up;
 
-    private Vector3 cameraUp =
-        Vector3.up;
-
-    private Quaternion orientationStartLocalRotation =
-        Quaternion.identity;
+    // Current camera forward direction.
+    private Vector3 cameraForward = Vector3.forward;
 
     private void Start()
     {
@@ -44,16 +38,13 @@ public class PlayerCam : MonoBehaviour
 
         Cursor.visible = false;
 
-        if (gravity != null)
-        {
-            cameraUp =
-                gravity.TargetUp;
-        }
-
         if (orientation != null)
         {
-            orientationStartLocalRotation =
-                orientation.localRotation;
+            cameraUp =
+                orientation.up;
+
+            cameraForward =
+                orientation.forward;
         }
 
         if (cameraTransform == null)
@@ -68,53 +59,68 @@ public class PlayerCam : MonoBehaviour
         if (orientation == null)
             return;
 
-        camDir = Vector2.zero;
-        camRot = Vector2.zero;
+        ReadInput();
+
+        UpdateCamera();
+    }
+
+    // =====================================================
+    // INPUT
+    // =====================================================
+
+    private void ReadInput()
+    {
+        Vector2 lookInput =
+            Vector2.zero;
+
+        Vector2 rotateInput =
+            Vector2.zero;
 
         if (look != null)
         {
-            camDir =
+            lookInput =
                 look.action.ReadValue<Vector2>();
         }
 
         if (rotate != null)
         {
-            camRot =
+            rotateInput =
                 rotate.action.ReadValue<Vector2>();
         }
 
+        // ---------------------------------------------
+        // YAW
+        // ---------------------------------------------
+
         float mouseX =
-            camDir.x *
+            lookInput.x *
             sensX *
             Time.deltaTime;
 
+        // Rotate the orientation itself around its
+        // CURRENT local up axis.
+        //
+        // This is important because the player's
+        // "up" can now be a wall normal or ceiling normal.
+        if (Mathf.Abs(mouseX) > 0.0001f)
+        {
+            orientation.Rotate(
+                Vector3.up,
+                mouseX,
+                Space.Self
+            );
+        }
+
+        // ---------------------------------------------
+        // PITCH
+        // ---------------------------------------------
+
         float mouseY =
-            camDir.y *
+            lookInput.y *
             sensY *
             Time.deltaTime;
 
-        float roll =
-            camRot.y *
-            sensZ *
-            Time.deltaTime;
-
-        // Store yaw rather than directly rotating
-        // the player Rigidbody.
-        yawRotation +=
-            mouseX;
-
-        orientation.localRotation =
-            Quaternion.AngleAxis(
-                yawRotation,
-                Vector3.up
-            ) *
-            orientationStartLocalRotation;
-
-        xRotation -=
-            mouseY;
-
-        zRotation +=
-            roll;
+        xRotation -= mouseY;
 
         xRotation =
             Mathf.Clamp(
@@ -123,13 +129,36 @@ public class PlayerCam : MonoBehaviour
                 90f
             );
 
-        UpdateCamera();
+        // ---------------------------------------------
+        // ROLL
+        // ---------------------------------------------
+
+        float roll =
+            rotateInput.y *
+            sensZ *
+            Time.deltaTime;
+
+        zRotation += roll;
     }
+
+    // =====================================================
+    // CAMERA
+    // =====================================================
 
     private void UpdateCamera()
     {
+        /*
+         * IMPORTANT
+         *
+         * The camera follows the player's actual
+         * orientation, NOT gravity.TargetUp.
+         *
+         * This prevents the camera from rotating
+         * immediately when a Lashing occurs.
+         */
+
         Vector3 targetUp =
-            gravity.TargetUp.normalized;
+            orientation.up.normalized;
 
         if (targetUp.sqrMagnitude <
             0.001f)
@@ -138,6 +167,8 @@ public class PlayerCam : MonoBehaviour
                 Vector3.up;
         }
 
+        // Smooth camera alignment with the player's
+        // actual rotation.
         float smoothing =
             Mathf.Clamp01(
                 gravityCameraSmooth *
@@ -150,6 +181,10 @@ public class PlayerCam : MonoBehaviour
                 targetUp,
                 smoothing
             ).normalized;
+
+        // =================================================
+        // FORWARD
+        // =================================================
 
         Vector3 forward =
             Vector3.ProjectOnPlane(
@@ -169,24 +204,25 @@ public class PlayerCam : MonoBehaviour
 
         if (forward.sqrMagnitude <
             0.001f)
-        {
-            forward =
-                Vector3.Cross(
-                    cameraUp,
-                    orientation.right
-                );
-        }
-
-        if (forward.sqrMagnitude <
-            0.001f)
             return;
 
         forward.Normalize();
 
+        cameraForward =
+            Vector3.Slerp(
+                cameraForward,
+                forward,
+                smoothing
+            ).normalized;
+
+        // =================================================
+        // RIGHT
+        // =================================================
+
         Vector3 right =
             Vector3.Cross(
                 cameraUp,
-                forward
+                cameraForward
             );
 
         if (right.sqrMagnitude <
@@ -195,15 +231,10 @@ public class PlayerCam : MonoBehaviour
 
         right.Normalize();
 
-        // Build the gravity-relative camera basis.
-        Quaternion baseRotation =
-            Quaternion.LookRotation(
-                forward,
-                cameraUp
-            );
+        // =================================================
+        // PITCH
+        // =================================================
 
-        // Pitch around the camera's actual
-        // gravity-relative right axis.
         Quaternion pitch =
             Quaternion.AngleAxis(
                 xRotation,
@@ -212,24 +243,33 @@ public class PlayerCam : MonoBehaviour
 
         Vector3 pitchedForward =
             pitch *
-            forward;
+            cameraForward;
 
         Vector3 pitchedUp =
             pitch *
             cameraUp;
 
-        // Roll around the camera's current
-        // forward axis instead of world Z.
+        // =================================================
+        // ROLL
+        // =================================================
+
         Quaternion roll =
             Quaternion.AngleAxis(
                 zRotation,
                 pitchedForward
             );
 
+        // =================================================
+        // FINAL CAMERA
+        // =================================================
+
         Quaternion finalRotation =
             roll *
             pitch *
-            baseRotation;
+            Quaternion.LookRotation(
+                cameraForward,
+                cameraUp
+            );
 
         Transform targetCamera =
             cameraTransform != null
