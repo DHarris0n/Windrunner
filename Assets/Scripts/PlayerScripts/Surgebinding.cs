@@ -9,6 +9,9 @@ public class Surgebinding : MonoBehaviour
     public Transform cameraTransform;
     public Rigidbody rb;
 
+    [Header("Visual Effects")]
+    public SurgebindingVFX vfx;
+
     [Header("Input")]
     public InputActionReference lash;
     public InputActionReference reverseLash;
@@ -53,11 +56,6 @@ public class Surgebinding : MonoBehaviour
 
     private EnemyLashing selectedEnemy;
 
-    /*
-     * false = looking for enemy
-     * true  = enemy selected, looking for surface
-     */
-
     private bool selectingEnemySurface;
 
     // =====================================================
@@ -71,6 +69,9 @@ public class Surgebinding : MonoBehaviour
 
         if (gravity == null)
             gravity = GetComponent<GravScri>();
+
+        if (vfx == null)
+            vfx = GetComponent<SurgebindingVFX>();
 
         if (gravity == null)
         {
@@ -154,6 +155,16 @@ public class Surgebinding : MonoBehaviour
         {
             RotateToLash();
         }
+
+        /*
+         * Keep the enemy selection VFX updated.
+         */
+
+        if (selectingEnemySurface &&
+            vfx != null)
+        {
+            vfx.UpdateEnemySelection();
+        }
     }
 
     // =====================================================
@@ -178,7 +189,20 @@ public class Surgebinding : MonoBehaviour
 
         gravity.DisableRotation();
 
-        hasActiveLash = true;
+        hasActiveLash =
+            true;
+
+        /*
+         * NORMAL LASH VFX
+         */
+
+        if (vfx != null)
+        {
+            vfx.StartNormalLash(
+                transform.position,
+                hit.point
+            );
+        }
 
         Debug.DrawRay(
             hit.point,
@@ -215,7 +239,20 @@ public class Surgebinding : MonoBehaviour
 
         gravity.DisableRotation();
 
-        hasActiveLash = true;
+        hasActiveLash =
+            true;
+
+        /*
+         * STRONG LASH VFX
+         */
+
+        if (vfx != null)
+        {
+            vfx.StartStrongLash(
+                transform.position,
+                hit.point
+            );
+        }
 
         Debug.Log(
             "Strong Lashing toward: " +
@@ -251,32 +288,12 @@ public class Surgebinding : MonoBehaviour
 
     private void EnemyLashingInput()
     {
-        /*
-         * =============================================
-         * STAGE 1
-         * =============================================
-         *
-         * No enemy selected yet.
-         *
-         * Find an enemy under the crosshair.
-         */
-
         if (!selectingEnemySurface)
         {
             SelectEnemy();
 
             return;
         }
-
-        /*
-         * =============================================
-         * STAGE 2
-         * =============================================
-         *
-         * Enemy is selected.
-         *
-         * Now find the surface the player is aiming at.
-         */
 
         SelectEnemySurface();
     }
@@ -310,11 +327,6 @@ public class Surgebinding : MonoBehaviour
             return;
         }
 
-        /*
-         * Get the EnemyLashing component from the
-         * object OR any parent.
-         */
-
         EnemyLashing enemy =
             hit.collider.GetComponentInParent<
                 EnemyLashing
@@ -330,11 +342,6 @@ public class Surgebinding : MonoBehaviour
             return;
         }
 
-        /*
-         * Don't select an enemy that's already being
-         * controlled by a Lashing.
-         */
-
         if (enemy.IsLashed)
         {
             Debug.Log(
@@ -349,6 +356,17 @@ public class Surgebinding : MonoBehaviour
 
         selectingEnemySurface =
             true;
+
+        /*
+         * ENEMY SELECTION VFX
+         */
+
+        if (vfx != null)
+        {
+            vfx.StartEnemySelection(
+                enemy.transform
+            );
+        }
 
         Debug.DrawRay(
             hit.point,
@@ -385,14 +403,6 @@ public class Surgebinding : MonoBehaviour
                 cameraTransform.forward
             );
 
-        /*
-         * IMPORTANT:
-         *
-         * This ray now ONLY looks for surfaces.
-         *
-         * It does NOT look for the enemy.
-         */
-
         if (!Physics.Raycast(
             ray,
             out RaycastHit hit,
@@ -411,8 +421,7 @@ public class Surgebinding : MonoBehaviour
             hit.normal.normalized;
 
         /*
-         * Tell the selected enemy to Lash toward
-         * THIS surface.
+         * Tell enemy to Lash.
          */
 
         selectedEnemy.LashToSurface(
@@ -420,13 +429,21 @@ public class Surgebinding : MonoBehaviour
             hit.point
         );
 
-        /*
-         * Apply our configurable duration.
-         */
-
         selectedEnemy.SetLashDuration(
             enemyLashDuration
         );
+
+        /*
+         * ENEMY LASH VFX
+         */
+
+        if (vfx != null)
+        {
+            vfx.StartEnemyLash(
+                selectedEnemy.transform,
+                hit.point
+            );
+        }
 
         Debug.DrawRay(
             hit.point,
@@ -456,6 +473,11 @@ public class Surgebinding : MonoBehaviour
 
         selectingEnemySurface =
             false;
+
+        if (vfx != null)
+        {
+            vfx.StopEnemySelection();
+        }
     }
 
     // =====================================================
@@ -489,6 +511,18 @@ public class Surgebinding : MonoBehaviour
             rb
         );
 
+        /*
+         * REVERSE LASH VFX
+         */
+
+        if (vfx != null)
+        {
+            vfx.StartReverseLash(
+                transform.position,
+                hit.point
+            );
+        }
+
         Debug.DrawRay(
             hit.point,
             hit.normal * 5f,
@@ -513,6 +547,21 @@ public class Surgebinding : MonoBehaviour
 
         hasActiveLash =
             false;
+
+        /*
+         * Stop ability VFX.
+         */
+
+        if (vfx != null)
+        {
+            vfx.StopAllEffects();
+        }
+
+        /*
+         * Cancel enemy selection.
+         */
+
+        ResetEnemySelection();
     }
 
     // =====================================================
