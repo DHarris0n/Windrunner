@@ -3,219 +3,644 @@ using UnityEngine.AI;
 
 public class EnemyAIScript : MonoBehaviour
 {
+    [Header("References")]
     public NavMeshAgent agent;
-
     public Transform player;
-
-    public LayerMask whatIsGround, whatIsPlayer;
-
+    public LayerMask whatIsGround;
+    public LayerMask whatIsPlayer;
     public GameObject projectile;
 
-    public float health;
+    [Header("Health")]
+    public float health = 5f;
 
-    // Patrolling
+    [Header("Patrolling")]
     public Vector3 walkPoint;
-    bool walkPointSet;
-    public float walkPointRange;
+    private bool walkPointSet;
+    public float walkPointRange = 20f;
 
-    // Attacking
-    public float timeBetweenAttacks;
-    bool alreadyAttacked;
+    [Header("Attacking")]
+    public float timeBetweenAttacks = 3f;
+    private bool alreadyAttacked;
 
-    // Rotation
+    [Header("Rotation")]
     public float rotationSpeed = 10f;
 
-    // States
-    public float sightRange, attackRange;
-    public bool playerInSightRange, playerInAttackRange;
+    [Header("States")]
+    public float sightRange = 20f;
+    public float attackRange = 6f;
+
+    public bool playerInSightRange;
+    public bool playerInAttackRange;
+
+    // =====================================================
+    // AWAKE
+    // =====================================================
 
     private void Awake()
     {
-        player = GameObject.Find("Player").transform;
-        agent = GetComponent<NavMeshAgent>();
+        /*
+         * Find player.
+         */
 
-        // Stop NavMeshAgent from controlling rotation
-        agent.updateRotation = false;
+        if (player == null)
+        {
+            GameObject playerObject =
+                GameObject.Find("Player");
+
+            if (playerObject != null)
+            {
+                player =
+                    playerObject.transform;
+            }
+            else
+            {
+                Debug.LogError(
+                    "Enemy cannot find GameObject named 'Player'."
+                );
+            }
+        }
+
+        /*
+         * Get NavMeshAgent.
+         */
+
+        if (agent == null)
+        {
+            agent =
+                GetComponent<NavMeshAgent>();
+        }
+
+        if (agent == null)
+        {
+            Debug.LogError(
+                gameObject.name +
+                " does not have a NavMeshAgent!"
+            );
+
+            enabled = false;
+
+            return;
+        }
+
+        /*
+         * We control rotation ourselves.
+         */
+
+        agent.updateRotation =
+            false;
+
+        agent.updatePosition =
+            true;
+
+        agent.isStopped =
+            false;
     }
+
+    // =====================================================
+    // UPDATE
+    // =====================================================
 
     private void Update()
     {
-        // Check for sight and attack range
-        playerInSightRange = Physics.CheckSphere(
-            transform.position,
-            sightRange,
-            whatIsPlayer
-        );
+        if (player == null)
+            return;
 
-        playerInAttackRange = Physics.CheckSphere(
-            transform.position,
-            attackRange,
-            whatIsPlayer
-        );
+        if (agent == null)
+            return;
 
-        if (!playerInSightRange && !playerInAttackRange)
+        if (!agent.enabled)
+            return;
+
+        if (!agent.isOnNavMesh)
+            return;
+
+        // =================================================
+        // PLAYER DETECTION
+        // =================================================
+
+        playerInSightRange =
+            Physics.CheckSphere(
+                transform.position,
+                sightRange,
+                whatIsPlayer
+            );
+
+        playerInAttackRange =
+            Physics.CheckSphere(
+                transform.position,
+                attackRange,
+                whatIsPlayer
+            );
+
+        // =================================================
+        // AI STATES
+        // =================================================
+
+        if (!playerInSightRange)
         {
+            /*
+             * Player is too far away.
+             *
+             * Patrol.
+             */
+
             Patrolling();
         }
-        else if (playerInSightRange && !playerInAttackRange)
+        else if (
+            playerInSightRange &&
+            !playerInAttackRange
+        )
         {
+            /*
+             * Player is visible but too far away
+             * to attack.
+             *
+             * Chase.
+             */
+
             ChasePlayer();
         }
-        else if (playerInSightRange && playerInAttackRange)
+        else if (
+            playerInSightRange &&
+            playerInAttackRange
+        )
         {
+            /*
+             * Player is close enough.
+             *
+             * Attack.
+             */
+
             AttackPlayer();
         }
     }
 
+    // =====================================================
+    // PATROLLING
+    // =====================================================
+
     private void Patrolling()
     {
+        if (!agent.isOnNavMesh)
+            return;
+
+        /*
+         * Make sure the agent is moving.
+         */
+
+        agent.isStopped =
+            false;
+
+        /*
+         * Find a new patrol point if necessary.
+         */
+
         if (!walkPointSet)
         {
             SearchWalkPoint();
         }
 
-        if (walkPointSet)
-        {
-            agent.SetDestination(walkPoint);
-
-            // Face the direction we're walking
-            RotateTowards(agent.steeringTarget);
-        }
-
-        Vector3 distanceToWalkPoint = transform.position - walkPoint;
-
-        // Walkpoint reached
-        if (distanceToWalkPoint.magnitude < 1f)
-        {
-            walkPointSet = false;
-        }
-    }
-
-    private void SearchWalkPoint()
-    {
-        float randomZ = Random.Range(-walkPointRange, walkPointRange);
-        float randomX = Random.Range(-walkPointRange, walkPointRange);
-
-        walkPoint = new Vector3(
-            transform.position.x + randomX,
-            transform.position.y,
-            transform.position.z + randomZ
-        );
-
-        if (Physics.Raycast(
-            walkPoint,
-            -transform.up,
-            2f,
-            whatIsGround
-        ))
-        {
-            walkPointSet = true;
-        }
-    }
-
-    private void ChasePlayer()
-    {
-        agent.SetDestination(player.position);
-
-        // Face the direction we're moving
-        RotateTowards(agent.steeringTarget);
-    }
-
-    private void AttackPlayer()
-    {
-        // Stop moving
-        agent.SetDestination(transform.position);
-
-        // Face the player
-        RotateTowards(player.position);
-
-        if (!alreadyAttacked)
-        {
-            // Direction the enemy is facing
-            Vector3 shootDirection = transform.forward;
-
-            // Spawn the projectile slightly in front of the enemy
-            Vector3 spawnPosition = transform.position + shootDirection * 1.5f;
-
-            // Create projectile
-            GameObject newProjectile = Instantiate(
-                projectile,
-                spawnPosition,
-                Quaternion.LookRotation(shootDirection)
-            );
-
-            // Get projectile Rigidbody
-            Rigidbody rb = newProjectile.GetComponent<Rigidbody>();
-
-            // Shoot in the enemy's forward direction
-            rb.linearVelocity = shootDirection * 32f;
-
-            alreadyAttacked = true;
-
-            Invoke(nameof(ResetAttack), timeBetweenAttacks);
-
-            Destroy(newProjectile, 2f);
-        }
-    }
-
-
-    private void RotateTowards(Vector3 target)
-    {
-        // Get direction to target
-        Vector3 direction = target - transform.position;
-
-        // Ignore vertical difference
-        direction.y = 0f;
-
-        // Don't rotate if we're already at the target
-        if (direction.sqrMagnitude < 0.01f)
+        if (!walkPointSet)
         {
             return;
         }
 
-        // Calculate the rotation we want
-        Quaternion targetRotation = Quaternion.LookRotation(direction);
+        /*
+         * Move toward patrol point.
+         */
 
-        // Smoothly rotate
-        transform.rotation = Quaternion.Slerp(
-            transform.rotation,
-            targetRotation,
-            rotationSpeed * Time.deltaTime
-        );
-    }
+        bool pathFound =
+            agent.SetDestination(
+                walkPoint
+            );
 
-    private void ResetAttack()
-    {
-        alreadyAttacked = false;
-    }
-
-    public void TakeDamage(int damage)
-    {
-        health -= damage;
-
-        if (health <= 0)
+        if (!pathFound)
         {
-            Invoke(nameof(DestroyEnemy), 2f);
+            walkPointSet =
+                false;
+
+            return;
+        }
+
+        /*
+         * Rotate in movement direction.
+         */
+
+        if (agent.hasPath)
+        {
+            RotateTowards(
+                agent.steeringTarget
+            );
+        }
+
+        /*
+         * Check if we reached the patrol point.
+         */
+
+        if (!agent.pathPending &&
+            agent.remainingDistance <=
+            agent.stoppingDistance + 0.5f)
+        {
+            walkPointSet =
+                false;
         }
     }
 
+    // =====================================================
+    // SEARCH WALK POINT
+    // =====================================================
+
+    private void SearchWalkPoint()
+    {
+        /*
+         * Try several random positions.
+         */
+
+        for (int i = 0; i < 10; i++)
+        {
+            float randomX =
+                Random.Range(
+                    -walkPointRange,
+                    walkPointRange
+                );
+
+            float randomZ =
+                Random.Range(
+                    -walkPointRange,
+                    walkPointRange
+                );
+
+            Vector3 randomPoint =
+                transform.position +
+                new Vector3(
+                    randomX,
+                    0f,
+                    randomZ
+                );
+
+            /*
+             * Find the closest NavMesh position.
+             */
+
+            NavMeshHit hit;
+
+            if (NavMesh.SamplePosition(
+                randomPoint,
+                out hit,
+                5f,
+                NavMesh.AllAreas
+            ))
+            {
+                walkPoint =
+                    hit.position;
+
+                walkPointSet =
+                    true;
+
+                return;
+            }
+        }
+
+        /*
+         * No valid point found.
+         */
+
+        walkPointSet =
+            false;
+    }
+
+    // =====================================================
+    // CHASE PLAYER
+    // =====================================================
+
+    private void ChasePlayer()
+    {
+        if (!agent.isOnNavMesh)
+            return;
+
+        /*
+         * Make sure the enemy is moving.
+         */
+
+        agent.isStopped =
+            false;
+
+        /*
+         * Chase the player.
+         */
+
+        bool pathFound =
+            agent.SetDestination(
+                player.position
+            );
+
+        if (!pathFound)
+        {
+            Debug.LogWarning(
+                gameObject.name +
+                " could not find a path to the player."
+            );
+
+            return;
+        }
+
+        /*
+         * Rotate toward movement direction.
+         */
+
+        if (agent.hasPath)
+        {
+            RotateTowards(
+                agent.steeringTarget
+            );
+        }
+    }
+
+    // =====================================================
+    // ATTACK PLAYER
+    // =====================================================
+
+    private void AttackPlayer()
+    {
+        if (!agent.isOnNavMesh)
+            return;
+
+        /*
+         * Stop moving.
+         */
+
+        agent.isStopped =
+            true;
+
+        /*
+         * Face the player.
+         */
+
+        RotateTowards(
+            player.position
+        );
+
+        /*
+         * Don't attack every frame.
+         */
+
+        if (alreadyAttacked)
+        {
+            return;
+        }
+
+        /*
+         * Make sure projectile exists.
+         */
+
+        if (projectile == null)
+        {
+            Debug.LogWarning(
+                gameObject.name +
+                " has no projectile assigned!"
+            );
+
+            return;
+        }
+
+        /*
+         * Calculate shooting direction.
+         */
+
+        Vector3 shootDirection =
+            player.position -
+            transform.position;
+
+        /*
+         * Ignore height difference.
+         */
+
+        shootDirection.y =
+            0f;
+
+        if (shootDirection.sqrMagnitude <
+            0.01f)
+        {
+            return;
+        }
+
+        shootDirection.Normalize();
+
+        /*
+         * Spawn projectile in front of enemy.
+         */
+
+        Vector3 spawnPosition =
+            transform.position +
+            shootDirection *
+            1.5f;
+
+        /*
+         * Spawn projectile.
+         */
+
+        GameObject newProjectile =
+            Instantiate(
+                projectile,
+                spawnPosition,
+                Quaternion.LookRotation(
+                    shootDirection
+                )
+            );
+
+        /*
+         * Give projectile velocity.
+         */
+
+        Rigidbody rb =
+            newProjectile.GetComponent<Rigidbody>();
+
+        if (rb != null)
+        {
+            rb.linearVelocity =
+                shootDirection *
+                32f;
+        }
+        else
+        {
+            Debug.LogWarning(
+                "Projectile does not have a Rigidbody!"
+            );
+        }
+
+        /*
+         * Start attack cooldown.
+         */
+
+        alreadyAttacked =
+            true;
+
+        Invoke(
+            nameof(ResetAttack),
+            timeBetweenAttacks
+        );
+
+        /*
+         * Destroy projectile after 2 seconds.
+         */
+
+        Destroy(
+            newProjectile,
+            2f
+        );
+    }
+
+    // =====================================================
+    // ROTATION
+    // =====================================================
+
+    private void RotateTowards(
+        Vector3 target)
+    {
+        Vector3 direction =
+            target -
+            transform.position;
+
+        /*
+         * Ignore vertical difference.
+         */
+
+        direction.y =
+            0f;
+
+        if (direction.sqrMagnitude <
+            0.01f)
+        {
+            return;
+        }
+
+        direction.Normalize();
+
+        Quaternion targetRotation =
+            Quaternion.LookRotation(
+                direction
+            );
+
+        transform.rotation =
+            Quaternion.Slerp(
+                transform.rotation,
+                targetRotation,
+                rotationSpeed *
+                Time.deltaTime
+            );
+    }
+
+    // =====================================================
+    // ATTACK RESET
+    // =====================================================
+
+    private void ResetAttack()
+    {
+        alreadyAttacked =
+            false;
+    }
+
+    // =====================================================
+    // DAMAGE
+    // =====================================================
+
+    public void TakeDamage(
+        int damage)
+    {
+        health -=
+            damage;
+
+        if (health <= 0)
+        {
+            /*
+             * Stop the NavMeshAgent.
+             */
+
+            if (agent != null &&
+                agent.enabled)
+            {
+                agent.isStopped =
+                    true;
+            }
+
+            /*
+             * Cancel any pending attack reset.
+             */
+
+            CancelInvoke(
+                nameof(ResetAttack)
+            );
+
+            /*
+             * Destroy enemy.
+             */
+
+            Invoke(
+                nameof(DestroyEnemy),
+                2f
+            );
+        }
+    }
+
+    // =====================================================
+    // DESTROY
+    // =====================================================
+
     private void DestroyEnemy()
     {
-        Destroy(gameObject);
+        Destroy(
+            gameObject
+        );
     }
+
+    // =====================================================
+    // GIZMOS
+    // =====================================================
 
     private void OnDrawGizmosSelected()
     {
-        Gizmos.color = Color.red;
+        /*
+         * Attack range.
+         */
+
+        Gizmos.color =
+            Color.red;
+
         Gizmos.DrawWireSphere(
             transform.position,
             attackRange
         );
 
-        Gizmos.color = Color.yellow;
+        /*
+         * Sight range.
+         */
+
+        Gizmos.color =
+            Color.yellow;
+
         Gizmos.DrawWireSphere(
             transform.position,
             sightRange
         );
+
+        /*
+         * Patrol point.
+         */
+
+        if (walkPointSet)
+        {
+            Gizmos.color =
+                Color.blue;
+
+            Gizmos.DrawSphere(
+                walkPoint,
+                0.25f
+            );
+
+            Gizmos.DrawLine(
+                transform.position,
+                walkPoint
+            );
+        }
     }
 }

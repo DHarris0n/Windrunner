@@ -6,6 +6,7 @@ TagManager:
   tags:
   - Floor
   - GravObject
+  - Enemy
   layers:
   - Default
   - TransparentFX
@@ -17,7 +18,7 @@ TagManager:
   - whatIsWall
   - gravObjectLayer
   - whatIsPlayer
-  - 
+  - whatIsEnemy
   - 
   - 
   - 
