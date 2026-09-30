@@ -6460,9 +6460,10 @@ GameObject:
   - component: {fileID: 927268438}
   - component: {fileID: 927268437}
   - component: {fileID: 927268441}
-  m_Layer: 0
+  - component: {fileID: 927268442}
+  m_Layer: 8
   m_Name: Cube
-  m_TagString: Untagged
+  m_TagString: GravObject
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -6587,6 +6588,23 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 1
+--- !u!114 &927268442
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 927268436}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7ffabadea058774880bebe40e1f3c93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObjectLashing
+  gravityStrength: 20
+  lashForce: 80
+  lashDuration: 5
+  surfaceOffset: 1
+  state: 0
 --- !u!1 &928236996
 GameObject:
   m_ObjectHideFlags: 0
@@ -22327,7 +22345,7 @@ NavMeshAgent:
   m_Enabled: 1
   m_AgentTypeID: 0
   m_Radius: 0.5
-  m_Speed: 6
+  m_Speed: 8
   m_Acceleration: 12
   avoidancePriority: 50
   m_AngularSpeed: 120
@@ -22458,7 +22476,7 @@ Transform:
   m_GameObject: {fileID: 1507527118}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.9970665, z: -0, w: 0.07654051}
-  m_LocalPosition: {x: 0.06673, y: -0.202, z: 0.49553}
+  m_LocalPosition: {x: 0.06673, y: -0.133, z: 0.49553}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -33386,6 +33404,13 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   enemyLashDuration: 5
+  objectLayer:
+    serializedVersion: 2
+    m_Bits: 256
+  objectLashSurfaceLayer:
+    serializedVersion: 2
+    m_Bits: 64
+  objectLashDuration: 5
   reverseLashRadius: 20
   reverseLashForce: 0.25
   reverseLashDuration: 5

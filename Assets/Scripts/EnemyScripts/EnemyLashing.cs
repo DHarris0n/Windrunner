@@ -127,7 +127,7 @@ public class EnemyLashing : MonoBehaviour
         if (agent != null)
         {
             agent.updatePosition =
-                false;
+                true;
 
             agent.updateRotation =
                 false;
@@ -419,6 +419,9 @@ public class EnemyLashing : MonoBehaviour
          * Keep the original rotation.
          */
 
+        /*agent.updatePosition =
+                false;*/
+
         rb.rotation =
             originalRotation;
 
@@ -520,6 +523,9 @@ public class EnemyLashing : MonoBehaviour
         /*
          * Hold the enemy against the surface.
          */
+
+        /*agent.updatePosition =
+                true;*/
 
         rb.position =
             targetPosition;

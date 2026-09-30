@@ -316,7 +316,9 @@ public class EnemyAIScript : MonoBehaviour
     private void ChasePlayer()
     {
         if (!agent.isOnNavMesh)
+        {
             return;
+        }
 
         /*
          * Make sure the enemy is moving.
@@ -459,7 +461,7 @@ public class EnemyAIScript : MonoBehaviour
         {
             rb.linearVelocity =
                 shootDirection *
-                32f;
+                16f;
         }
         else
         {

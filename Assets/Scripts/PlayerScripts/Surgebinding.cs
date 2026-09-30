@@ -35,6 +35,16 @@ public class Surgebinding : MonoBehaviour
     [Tooltip("How long the enemy remains Lashed.")]
     public float enemyLashDuration = 5f;
 
+    [Header("Object Lashing")]
+    [Tooltip("Layers that can be selected as objects.")]
+    public LayerMask objectLayer;
+
+    [Tooltip("Layers that can be selected as Lashing surfaces for objects.")]
+    public LayerMask objectLashSurfaceLayer;
+
+    [Tooltip("How long the object remains attached to the surface.")]
+    public float objectLashDuration = 5f;
+
     [Header("Reverse Lashing")]
     public float reverseLashRadius = 20f;
     public float reverseLashForce = 50f;
@@ -57,6 +67,14 @@ public class Surgebinding : MonoBehaviour
     private EnemyLashing selectedEnemy;
 
     private bool selectingEnemySurface;
+
+    // =====================================================
+    // OBJECT LASH
+    // =====================================================
+
+    private ObjectLashing selectedObject;
+
+    private bool selectingObjectSurface;
 
     // =====================================================
     // AWAKE
@@ -157,9 +175,8 @@ public class Surgebinding : MonoBehaviour
         }
 
         /*
-         * Keep the enemy selection VFX updated.
+         * Update enemy selection VFX.
          */
-
         if (selectingEnemySurface &&
             vfx != null)
         {
@@ -195,7 +212,6 @@ public class Surgebinding : MonoBehaviour
         /*
          * NORMAL LASH VFX
          */
-
         if (vfx != null)
         {
             vfx.StartNormalLash(
@@ -245,7 +261,6 @@ public class Surgebinding : MonoBehaviour
         /*
          * STRONG LASH VFX
          */
-
         if (vfx != null)
         {
             vfx.StartStrongLash(
@@ -283,19 +298,229 @@ public class Surgebinding : MonoBehaviour
     }
 
     // =====================================================
-    // ENEMY LASH INPUT
+    // ENEMY / OBJECT LASH INPUT
     // =====================================================
 
     private void EnemyLashingInput()
     {
-        if (!selectingEnemySurface)
+        /*
+         * If currently selecting an object surface,
+         * finish the object Lashing.
+         */
+        if (selectingObjectSurface)
         {
-            SelectEnemy();
+            SelectObjectSurface();
+            return;
+        }
+
+        /*
+         * If currently selecting an enemy surface,
+         * finish the enemy Lashing.
+         */
+        if (selectingEnemySurface)
+        {
+            SelectEnemySurface();
+            return;
+        }
+
+        /*
+         * Otherwise first try to select an object.
+         */
+        if (TrySelectObject())
+        {
+            return;
+        }
+
+        /*
+         * If no object was found, try an enemy.
+         */
+        SelectEnemy();
+    }
+
+    // =====================================================
+    // SELECT OBJECT
+    // =====================================================
+
+    private bool TrySelectObject()
+    {
+        if (cameraTransform == null)
+            return false;
+
+        Ray ray =
+            new Ray(
+                cameraTransform.position,
+                cameraTransform.forward
+            );
+
+        if (!Physics.Raycast(
+            ray,
+            out RaycastHit hit,
+            reverseLashRange,
+            objectLayer
+        ))
+        {
+            return false;
+        }
+
+        ObjectLashing objectLashing =
+            hit.collider.GetComponentInParent<
+                ObjectLashing
+            >();
+
+        if (objectLashing == null)
+        {
+            Debug.Log(
+                "Hit an object on the object layer, " +
+                "but it has no ObjectLashing component."
+            );
+
+            return false;
+        }
+
+        if (objectLashing.IsLashed)
+        {
+            Debug.Log(
+                "That object is already Lashed."
+            );
+
+            return false;
+        }
+
+        selectedObject =
+            objectLashing;
+
+        selectingObjectSurface =
+            true;
+
+        /*
+         * Optional VFX.
+         *
+         * Uses the same enemy selection VFX if available.
+         */
+        if (vfx != null)
+        {
+            vfx.StartEnemySelection(
+                objectLashing.transform
+            );
+        }
+
+        Debug.DrawRay(
+            hit.point,
+            hit.normal * 3f,
+            Color.yellow,
+            2f
+        );
+
+        Debug.Log(
+            "OBJECT SELECTED: " +
+            objectLashing.name +
+            ". Now select a surface."
+        );
+
+        return true;
+    }
+
+    // =====================================================
+    // SELECT OBJECT SURFACE
+    // =====================================================
+
+    private void SelectObjectSurface()
+    {
+        if (selectedObject == null)
+        {
+            ResetObjectSelection();
+            return;
+        }
+
+        if (cameraTransform == null)
+            return;
+
+        Ray ray =
+            new Ray(
+                cameraTransform.position,
+                cameraTransform.forward
+            );
+
+        if (!Physics.Raycast(
+            ray,
+            out RaycastHit hit,
+            basicLashRange,
+            objectLashSurfaceLayer
+        ))
+        {
+            Debug.Log(
+                "No valid Object Lashing surface found."
+            );
 
             return;
         }
 
-        SelectEnemySurface();
+        Vector3 surfaceNormal =
+            hit.normal.normalized;
+
+        /*
+         * Tell the object to move toward the surface.
+         */
+        selectedObject.LashToSurface(
+            surfaceNormal,
+            hit.point
+        );
+
+        selectedObject.SetLashDuration(
+            objectLashDuration
+        );
+
+        /*
+         * Object Lashing VFX.
+         *
+         * We use the existing enemy lash VFX because
+         * the visual effect itself does not affect the
+         * object's behaviour.
+         */
+        if (vfx != null)
+        {
+            vfx.StartEnemyLash(
+                selectedObject.transform,
+                hit.point
+            );
+        }
+
+        Debug.DrawRay(
+            hit.point,
+            surfaceNormal * 5f,
+            Color.magenta,
+            3f
+        );
+
+        Debug.Log(
+            "Object " +
+            selectedObject.name +
+            " Lashed to " +
+            hit.collider.name
+        );
+
+        ResetObjectSelection();
+    }
+
+    // =====================================================
+    // RESET OBJECT TARGET
+    // =====================================================
+
+    private void ResetObjectSelection()
+    {
+        selectedObject =
+            null;
+
+        selectingObjectSurface =
+            false;
+
+        /*
+         * Stop the selection visual.
+         */
+        if (vfx != null)
+        {
+            vfx.StopEnemySelection();
+        }
     }
 
     // =====================================================
@@ -360,7 +585,6 @@ public class Surgebinding : MonoBehaviour
         /*
          * ENEMY SELECTION VFX
          */
-
         if (vfx != null)
         {
             vfx.StartEnemySelection(
@@ -383,7 +607,7 @@ public class Surgebinding : MonoBehaviour
     }
 
     // =====================================================
-    // SELECT SURFACE
+    // SELECT ENEMY SURFACE
     // =====================================================
 
     private void SelectEnemySurface()
@@ -423,7 +647,6 @@ public class Surgebinding : MonoBehaviour
         /*
          * Tell enemy to Lash.
          */
-
         selectedEnemy.LashToSurface(
             surfaceNormal,
             hit.point
@@ -436,7 +659,6 @@ public class Surgebinding : MonoBehaviour
         /*
          * ENEMY LASH VFX
          */
-
         if (vfx != null)
         {
             vfx.StartEnemyLash(
@@ -514,7 +736,6 @@ public class Surgebinding : MonoBehaviour
         /*
          * REVERSE LASH VFX
          */
-
         if (vfx != null)
         {
             vfx.StartReverseLash(
@@ -551,7 +772,6 @@ public class Surgebinding : MonoBehaviour
         /*
          * Stop ability VFX.
          */
-
         if (vfx != null)
         {
             vfx.StopAllEffects();
@@ -560,8 +780,12 @@ public class Surgebinding : MonoBehaviour
         /*
          * Cancel enemy selection.
          */
-
         ResetEnemySelection();
+
+        /*
+         * Cancel object selection.
+         */
+        ResetObjectSelection();
     }
 
     // =====================================================
