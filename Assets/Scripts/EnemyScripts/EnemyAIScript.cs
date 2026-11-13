@@ -11,7 +11,8 @@ public class EnemyAIScript : MonoBehaviour
     public GameObject projectile;
 
     [Header("Health")]
-    public float health = 5f;
+    public int maxHealth = 5;
+    int currentHealth;
 
     [Header("Patrolling")]
     public Vector3 walkPoint;
@@ -94,6 +95,8 @@ public class EnemyAIScript : MonoBehaviour
 
         agent.isStopped =
             false;
+
+        currentHealth = maxHealth;
     }
 
     // =====================================================
@@ -549,10 +552,10 @@ public class EnemyAIScript : MonoBehaviour
     public void TakeDamage(
         int damage)
     {
-        health -=
+        currentHealth -=
             damage;
 
-        if (health <= 0)
+        if (currentHealth <= 0)
         {
             /*
              * Stop the NavMeshAgent.

@@ -7,9 +7,9 @@ public class PlayerMovement : MonoBehaviour
     [Header("References")]
     public InputActionReference move;
     public InputActionReference jump;
-    public InputActionReference sprint;
     public InputActionReference crouch;
     public InputActionReference dash;
+    public Camera cam;
 
     public Transform orientation;
     public GravScri gravity;
@@ -176,6 +176,7 @@ public class PlayerMovement : MonoBehaviour
 
     public enum MovementState
     {
+        Idle,
         Walking,
         Sprinting,
         Crouching,
@@ -195,10 +196,7 @@ public class PlayerMovement : MonoBehaviour
 
         if (rb == null)
         {
-            Debug.LogError(
-                "PlayerMovement requires a Rigidbody.",
-                this
-            );
+            Debug.LogError("PlayerMovement requires a Rigidbody.", this);
 
             enabled = false;
             return;
@@ -206,12 +204,12 @@ public class PlayerMovement : MonoBehaviour
 
         rb.freezeRotation = true;
 
-        startYScale =
-            transform.localScale.y;
+        startYScale = transform.localScale.y;
 
         if (gravity == null)
-            gravity =
-                GetComponent<GravScri>();
+        {
+            gravity = GetComponent<GravScri>();
+        }
     }
 
     // =====================================================
@@ -222,7 +220,6 @@ public class PlayerMovement : MonoBehaviour
     {
         EnableAction(move);
         EnableAction(jump);
-        EnableAction(sprint);
         EnableAction(crouch);
         EnableAction(dash);
     }
@@ -231,23 +228,24 @@ public class PlayerMovement : MonoBehaviour
     {
         DisableAction(move);
         DisableAction(jump);
-        DisableAction(sprint);
         DisableAction(crouch);
         DisableAction(dash);
     }
 
-    private void EnableAction(
-        InputActionReference action)
+    private void EnableAction(InputActionReference action)
     {
         if (action != null)
+        {
             action.action.Enable();
+        }
     }
 
-    private void DisableAction(
-        InputActionReference action)
+    private void DisableAction(InputActionReference action)
     {
         if (action != null)
+        {
             action.action.Disable();
+        }
     }
 
     // =====================================================
@@ -259,7 +257,9 @@ public class PlayerMovement : MonoBehaviour
         ReadInput();
 
         if (gravity == null)
+        {
             return;
+        }
 
         GroundCheck();
 
@@ -288,16 +288,15 @@ public class PlayerMovement : MonoBehaviour
         verticalInput = 0f;
 
         if (move == null)
+        {
             return;
+        }
 
-        Vector2 input =
-            move.action.ReadValue<Vector2>();
+        Vector2 input = move.action.ReadValue<Vector2>();
 
-        horizontalInput =
-            input.x;
+        horizontalInput = input.x;
 
-        verticalInput =
-            input.y;
+        verticalInput = input.y;
     }
 
     // =====================================================
@@ -307,7 +306,9 @@ public class PlayerMovement : MonoBehaviour
     private void FixedUpdate()
     {
         if (gravity == null)
+        {
             return;
+        }
 
         if (dashing)
         {
@@ -336,92 +337,58 @@ public class PlayerMovement : MonoBehaviour
 
     private void NormalMovement()
     {
-        Vector3 up =
-            gravity.TargetUp;
+        Vector3 up = gravity.TargetUp;
 
-        Transform look =
-            orientation != null
-                ? orientation
-                : transform;
+        Transform look = orientation != null ? orientation : transform;
 
-        Vector3 forward =
-            Vector3.ProjectOnPlane(
-                look.forward,
-                up
-            );
+        Vector3 forward = Vector3.ProjectOnPlane(look.forward, up);
 
-        Vector3 right =
-            Vector3.ProjectOnPlane(
-                look.right,
-                up
-            );
+        Vector3 right = Vector3.ProjectOnPlane(look.right, up);
 
         if (forward.sqrMagnitude > 0.001f)
+        {
             forward.Normalize();
+        }
 
         if (right.sqrMagnitude > 0.001f)
+        {
             right.Normalize();
+        }
 
-        moveDirection =
-            forward * verticalInput +
-            right * horizontalInput;
+        moveDirection = forward * verticalInput + right * horizontalInput;
 
         if (moveDirection.sqrMagnitude > 1f)
+        {
             moveDirection.Normalize();
+        }
 
-        Vector3 desiredVelocity =
-            moveDirection *
-            currentMoveSpeed;
+        Vector3 desiredVelocity = moveDirection * currentMoveSpeed;
 
-        Vector3 velocity =
-            rb.linearVelocity;
+        Vector3 velocity = rb.linearVelocity;
 
-        Vector3 gravityVelocity =
-            Vector3.Project(
-                velocity,
-                -up
-            );
+        Vector3 gravityVelocity = Vector3.Project(velocity, -up);
 
-        Vector3 horizontalVelocity =
-            velocity -
-            gravityVelocity;
+        Vector3 horizontalVelocity = velocity - gravityVelocity;
 
         float acceleration;
 
         if (grounded)
         {
-            acceleration =
-                moveDirection.sqrMagnitude > 0.01f
-                    ? groundAcceleration
-                    : groundDeceleration;
+            acceleration = moveDirection.sqrMagnitude > 0.01f ? groundAcceleration : groundDeceleration;
         }
         else
         {
-            acceleration =
-                moveDirection.sqrMagnitude > 0.01f
-                    ? airAcceleration
-                    : airDeceleration;
+            acceleration = moveDirection.sqrMagnitude > 0.01f ? airAcceleration : airDeceleration;
         }
 
-        horizontalVelocity =
-            Vector3.MoveTowards(
-                horizontalVelocity,
-                desiredVelocity,
-                acceleration *
-                Time.fixedDeltaTime
-            );
+        horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, desiredVelocity, acceleration * Time.fixedDeltaTime);
 
-        if (horizontalVelocity.magnitude >
-            maxSpeed)
+        if (horizontalVelocity.magnitude > maxSpeed)
         {
-            horizontalVelocity =
-                horizontalVelocity.normalized *
-                maxSpeed;
+            horizontalVelocity = horizontalVelocity.normalized * maxSpeed;
         }
 
-        rb.linearVelocity =
-            horizontalVelocity +
-            gravityVelocity;
+        rb.linearVelocity = horizontalVelocity + gravityVelocity;
     }
 
     // =====================================================
@@ -430,28 +397,13 @@ public class PlayerMovement : MonoBehaviour
 
     private void GroundCheck()
     {
-        Vector3 up =
-            gravity.TargetUp;
+        Vector3 up = gravity.TargetUp;
 
-        float distance =
-            playerHeight * 0.5f +
-            groundCheckExtra;
+        float distance = playerHeight * 0.5f + groundCheckExtra;
 
-        grounded =
-            Physics.Raycast(
-                transform.position,
-                -up,
-                distance,
-                whatIsGround
-            );
+        grounded = Physics.Raycast(transform.position, -up, distance, whatIsGround);
 
-        Debug.DrawRay(
-            transform.position,
-            -up * distance,
-            grounded
-                ? Color.green
-                : Color.red
-        );
+        Debug.DrawRay(transform.position, -up * distance, grounded ? Color.green : Color.red);
     }
 
     // =====================================================
@@ -462,72 +414,65 @@ public class PlayerMovement : MonoBehaviour
     {
         if (dashing)
         {
-            state =
-                MovementState.Dashing;
+            state = MovementState.Dashing;
+
+            cam.fieldOfView = 110f;
 
             return;
         }
 
         if (wallRunning)
         {
-            state =
-                MovementState.WallRunning;
+            state = MovementState.WallRunning;
 
-            currentMoveSpeed =
-                wallRunSpeed;
+            currentMoveSpeed = wallRunSpeed;
+
+            cam.fieldOfView = 100f;
 
             return;
         }
 
         if (sliding)
         {
-            state =
-                MovementState.Sliding;
+            state = MovementState.Sliding;
 
-            currentMoveSpeed =
-                slideSpeed;
+            currentMoveSpeed = slideSpeed;
 
             return;
         }
 
         if (isCrouching)
         {
-            state =
-                MovementState.Crouching;
+            state = MovementState.Crouching;
 
-            currentMoveSpeed =
-                crouchSpeed;
+            currentMoveSpeed = crouchSpeed;
+
+            cam.fieldOfView = 80f;
 
             return;
         }
 
         if (!grounded)
         {
-            state =
-                MovementState.Air;
+            state = MovementState.Air;
 
-            currentMoveSpeed =
-                sprintSpeed;
+            currentMoveSpeed = sprintSpeed;
+
+            cam.fieldOfView = 100f;
 
             return;
         }
-
-        if (sprint != null &&
-            sprint.action.IsPressed())
+        if (move != null && move.action.IsPressed())
         {
-            state =
-                MovementState.Sprinting;
+            state = MovementState.Walking;
 
-            currentMoveSpeed =
-                sprintSpeed;
+            currentMoveSpeed = walkSpeed;
+
+            cam.fieldOfView = 90f;
         }
         else
         {
-            state =
-                MovementState.Walking;
-
-            currentMoveSpeed =
-                walkSpeed;
+            state = MovementState.Idle;
         }
     }
 
@@ -538,38 +483,47 @@ public class PlayerMovement : MonoBehaviour
     private void UpdateTimers()
     {
         if (grounded)
+        {
             coyoteTimer = coyoteTime;
+        }
         else
+        {
             coyoteTimer -= Time.deltaTime;
+        }
 
         if (jumpBufferTimer > 0f)
+        {
             jumpBufferTimer -= Time.deltaTime;
+        }
 
         if (dashCooldownTimer > 0f)
+        {
             dashCooldownTimer -= Time.deltaTime;
+        }
 
         if (sliding)
         {
-            slideTimer -=
-                Time.deltaTime;
+            slideTimer -= Time.deltaTime;
         }
 
         if (wallRunning)
         {
-            wallRunTimer -=
-                Time.deltaTime;
+            wallRunTimer -= Time.deltaTime;
 
             if (wallRunTimer <= 0f)
+            {
                 StopWallRun();
+            }
         }
 
         if (dashing)
         {
-            dashTimer -=
-                Time.deltaTime;
+            dashTimer -= Time.deltaTime;
 
             if (dashTimer <= 0f)
+            {
                 StopDash();
+            }
         }
     }
 
@@ -580,13 +534,16 @@ public class PlayerMovement : MonoBehaviour
     private void HandleJumpInput()
     {
         if (jump == null)
+        {
             return;
+        }
 
         if (!jump.action.WasPressedThisFrame())
+        {
             return;
+        }
 
-        jumpBufferTimer =
-            jumpBufferTime;
+        jumpBufferTimer = jumpBufferTime;
 
         if (wallRunning)
         {
@@ -603,13 +560,19 @@ public class PlayerMovement : MonoBehaviour
     private void TryConsumeBufferedJump()
     {
         if (jumpBufferTimer <= 0f)
+        {
             return;
+        }
 
         if (!readyToJump)
+        {
             return;
+        }
 
         if (coyoteTimer <= 0f)
+        {
             return;
+        }
 
         PerformJump();
 
@@ -620,46 +583,26 @@ public class PlayerMovement : MonoBehaviour
     {
         readyToJump = false;
 
-        Vector3 up =
-            gravity.TargetUp;
+        Vector3 up = gravity.TargetUp;
 
-        Vector3 velocity =
-            rb.linearVelocity;
+        Vector3 velocity = rb.linearVelocity;
 
-        Vector3 vertical =
-            Vector3.Project(
-                velocity,
-                up
-            );
+        Vector3 vertical = Vector3.Project(velocity, up);
 
-        if (Vector3.Dot(
-            vertical,
-            up
-        ) < 0f)
+        if (Vector3.Dot(vertical, up) < 0f)
         {
-            velocity -=
-                vertical;
+            velocity -= vertical;
         }
 
-        rb.linearVelocity =
-            velocity;
+        rb.linearVelocity = velocity;
 
-        rb.AddForce(
-            up *
-            jumpForce,
-            ForceMode.Impulse
-        );
+        rb.AddForce(up * jumpForce, ForceMode.Impulse);
 
         coyoteTimer = 0f;
 
-        CancelInvoke(
-            nameof(ResetJump)
-        );
+        CancelInvoke(nameof(ResetJump));
 
-        Invoke(
-            nameof(ResetJump),
-            jumpCooldown
-        );
+        Invoke(nameof(ResetJump), jumpCooldown);
     }
 
     private void ResetJump()
@@ -674,31 +617,32 @@ public class PlayerMovement : MonoBehaviour
     private void HandleCrouchInput()
     {
         if (crouch == null)
+        {
             return;
+        }
 
         if (!crouch.action.WasPressedThisFrame())
+        {
             return;
+        }
 
         if (!isCrouching)
+        {
             StartCrouch();
+        }
         else
+        {
             StopCrouch();
+        }
     }
 
     private void StartCrouch()
     {
         isCrouching = true;
 
-        transform.localScale =
-            new Vector3(
-                transform.localScale.x,
-                crouchYScale,
-                transform.localScale.z
-            );
+        transform.localScale = new Vector3(transform.localScale.x, crouchYScale, transform.localScale.z);
 
-        if (grounded &&
-            sprint != null &&
-            sprint.action.IsPressed())
+        if (grounded && move != null && move.action.IsPressed())
         {
             StartSlide();
         }
@@ -710,12 +654,7 @@ public class PlayerMovement : MonoBehaviour
 
         StopSlide();
 
-        transform.localScale =
-            new Vector3(
-                transform.localScale.x,
-                startYScale,
-                transform.localScale.z
-            );
+        transform.localScale = new Vector3(transform.localScale.x, startYScale, transform.localScale.z);
     }
 
     // =====================================================
@@ -724,68 +663,43 @@ public class PlayerMovement : MonoBehaviour
 
     private void StartSlide()
     {
-        if (moveDirection.sqrMagnitude <
-            0.01f)
+        if (moveDirection.sqrMagnitude < 0.01f)
+        {
             return;
+        }
 
         sliding = true;
 
-        slideTimer =
-            slideDuration;
+        slideTimer = slideDuration;
 
-        slideDirection =
-            moveDirection.normalized;
+        slideDirection = moveDirection.normalized;
     }
 
     private void SlideMovement()
     {
-        Vector3 up =
-            gravity.TargetUp;
+        Vector3 up = gravity.TargetUp;
 
-        Vector3 velocity =
-            rb.linearVelocity;
+        Vector3 velocity = rb.linearVelocity;
 
-        Vector3 gravityVelocity =
-            Vector3.Project(
-                velocity,
-                -up
-            );
+        Vector3 gravityVelocity = Vector3.Project(velocity, -up);
 
-        Vector3 horizontal =
-            velocity -
-            gravityVelocity;
+        Vector3 horizontal = velocity - gravityVelocity;
 
         if (slideTimer > 0f)
         {
-            horizontal =
-                Vector3.MoveTowards(
-                    horizontal,
-                    slideDirection *
-                    slideSpeed,
-                    slideAcceleration *
-                    Time.fixedDeltaTime
-                );
+            horizontal = Vector3.MoveTowards(horizontal, slideDirection * slideSpeed, slideAcceleration * Time.fixedDeltaTime);
         }
         else
         {
-            horizontal =
-                Vector3.MoveTowards(
-                    horizontal,
-                    Vector3.zero,
-                    slideDeceleration *
-                    Time.fixedDeltaTime
-                );
+            horizontal = Vector3.MoveTowards(horizontal, Vector3.zero, slideDeceleration * Time.fixedDeltaTime);
 
-            if (horizontal.sqrMagnitude <
-                0.01f)
+            if (horizontal.sqrMagnitude < 0.01f)
             {
                 StopSlide();
             }
         }
 
-        rb.linearVelocity =
-            horizontal +
-            gravityVelocity;
+        rb.linearVelocity = horizontal + gravityVelocity;
     }
 
     private void StopSlide()
@@ -806,27 +720,17 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        if (wallRunRequiresInput &&
-            Mathf.Abs(horizontalInput) < 0.01f &&
-            Mathf.Abs(verticalInput) < 0.01f)
+        if (wallRunRequiresInput && Mathf.Abs(horizontalInput) < 0.01f && Mathf.Abs(verticalInput) < 0.01f)
         {
             StopWallRun();
             return;
         }
 
-        Vector3 up =
-            gravity.TargetUp;
+        Vector3 up = gravity.TargetUp;
 
-        Transform look =
-            orientation != null
-                ? orientation
-                : transform;
+        Transform look = orientation != null ? orientation : transform;
 
-        Vector3 right =
-            Vector3.ProjectOnPlane(
-                look.right,
-                up
-            );
+        Vector3 right = Vector3.ProjectOnPlane(look.right, up);
 
         if (right.sqrMagnitude < 0.001f)
         {
@@ -836,32 +740,16 @@ public class PlayerMovement : MonoBehaviour
 
         right.Normalize();
 
-        if (Physics.Raycast(
-            transform.position,
-            right,
-            out RaycastHit rightHit,
-            wallCheckDistance,
-            whatIsGround
-        ))
+        if (Physics.Raycast(transform.position, right, out RaycastHit rightHit, wallCheckDistance, whatIsGround))
         {
-            StartWallRun(
-                rightHit.normal
-            );
+            StartWallRun(rightHit.normal);
 
             return;
         }
 
-        if (Physics.Raycast(
-            transform.position,
-            -right,
-            out RaycastHit leftHit,
-            wallCheckDistance,
-            whatIsGround
-        ))
+        if (Physics.Raycast(transform.position, -right, out RaycastHit leftHit, wallCheckDistance, whatIsGround))
         {
-            StartWallRun(
-                leftHit.normal
-            );
+            StartWallRun(leftHit.normal);
 
             return;
         }
@@ -873,26 +761,17 @@ public class PlayerMovement : MonoBehaviour
     // WALL RUN
     // =====================================================
 
-    private void StartWallRun(
-        Vector3 normal)
+    private void StartWallRun(Vector3 normal)
     {
-        bool wasAlreadyWallRunning =
-            wallRunning;
+        bool wasAlreadyWallRunning = wallRunning;
 
-        wallNormal =
-            normal.normalized;
+        wallNormal = normal.normalized;
 
-        Vector3 up =
-            gravity.TargetUp;
+        Vector3 up = gravity.TargetUp;
 
-        Vector3 newDirection =
-            Vector3.Cross(
-                wallNormal,
-                up
-            );
+        Vector3 newDirection = Vector3.Cross(wallNormal, up);
 
-        if (newDirection.sqrMagnitude <
-            0.001f)
+        if (newDirection.sqrMagnitude < 0.001f)
         {
             StopWallRun();
             return;
@@ -900,27 +779,18 @@ public class PlayerMovement : MonoBehaviour
 
         newDirection.Normalize();
 
-        Transform look =
-            orientation != null
-                ? orientation
-                : transform;
+        Transform look = orientation != null ? orientation : transform;
 
-        if (Vector3.Dot(
-            newDirection,
-            look.forward
-        ) < 0f)
+        if (Vector3.Dot(newDirection, look.forward) < 0f)
         {
-            newDirection =
-                -newDirection;
+            newDirection = -newDirection;
         }
 
         if (!wasAlreadyWallRunning)
         {
-            wallRunDirection =
-                newDirection;
+            wallRunDirection = newDirection;
 
-            wallRunTimer =
-                wallRunDuration;
+            wallRunTimer = wallRunDuration;
         }
 
         wallRunning = true;
@@ -928,60 +798,27 @@ public class PlayerMovement : MonoBehaviour
 
     private void WallRunMovement()
     {
-        Vector3 up =
-            gravity.TargetUp;
+        Vector3 up = gravity.TargetUp;
 
-        Vector3 velocity =
-            rb.linearVelocity;
+        Vector3 velocity = rb.linearVelocity;
 
-        Vector3 gravityVelocity =
-            Vector3.Project(
-                velocity,
-                -up
-            );
+        Vector3 gravityVelocity = Vector3.Project(velocity, -up);
 
-        Vector3 horizontal =
-            velocity -
-            gravityVelocity;
+        Vector3 horizontal = velocity - gravityVelocity;
 
-        Vector3 targetVelocity =
-            wallRunDirection *
-            wallRunSpeed;
+        Vector3 targetVelocity = wallRunDirection * wallRunSpeed;
 
-        horizontal =
-            Vector3.MoveTowards(
-                horizontal,
-                targetVelocity,
-                wallRunAcceleration *
-                Time.fixedDeltaTime
-            );
+        horizontal = Vector3.MoveTowards(horizontal, targetVelocity, wallRunAcceleration * Time.fixedDeltaTime);
 
-        rb.linearVelocity =
-            horizontal +
-            gravityVelocity;
+        rb.linearVelocity = horizontal + gravityVelocity;
 
-        rb.AddForce(
-            -wallNormal *
-            wallStickForce,
-            ForceMode.Acceleration
-        );
+        rb.AddForce(-wallNormal * wallStickForce, ForceMode.Acceleration);
 
-        float normalGravity =
-            gravity.GravityStrength *
-            gravity.GravityMultiplier;
+        float normalGravity = gravity.GravityStrength * gravity.GravityMultiplier;
 
-        float gravityReduction =
-            Mathf.Max(
-                0f,
-                normalGravity -
-                wallRunGravity
-            );
+        float gravityReduction = Mathf.Max(0f, normalGravity - wallRunGravity);
 
-        rb.AddForce(
-            up *
-            gravityReduction,
-            ForceMode.Acceleration
-        );
+        rb.AddForce(up * gravityReduction, ForceMode.Acceleration);
     }
 
     private void StopWallRun()
@@ -995,54 +832,30 @@ public class PlayerMovement : MonoBehaviour
 
     private void WallJump()
     {
-        Vector3 up =
-            gravity.TargetUp;
+        Vector3 up = gravity.TargetUp;
 
-        Vector3 velocity =
-            rb.linearVelocity;
+        Vector3 velocity = rb.linearVelocity;
 
         StopWallRun();
 
-        Vector3 vertical =
-            Vector3.Project(
-                velocity,
-                up
-            );
+        Vector3 vertical = Vector3.Project(velocity, up);
 
-        if (Vector3.Dot(
-            vertical,
-            up
-        ) < 0f)
+        if (Vector3.Dot(vertical, up) < 0f)
         {
-            velocity -=
-                vertical;
+            velocity -= vertical;
         }
 
-        rb.linearVelocity =
-            velocity;
+        rb.linearVelocity = velocity;
 
-        rb.AddForce(
-            wallNormal *
-            wallJumpAwayForce,
-            ForceMode.Impulse
-        );
+        rb.AddForce(wallNormal * wallJumpAwayForce, ForceMode.Impulse);
 
-        rb.AddForce(
-            up *
-            wallJumpForce,
-            ForceMode.Impulse
-        );
+        rb.AddForce(up * wallJumpForce, ForceMode.Impulse);
 
         readyToJump = false;
 
-        CancelInvoke(
-            nameof(ResetJump)
-        );
+        CancelInvoke(nameof(ResetJump));
 
-        Invoke(
-            nameof(ResetJump),
-            jumpCooldown
-        );
+        Invoke(nameof(ResetJump), jumpCooldown);
     }
 
     // =====================================================
@@ -1052,93 +865,72 @@ public class PlayerMovement : MonoBehaviour
     private void HandleDashInput()
     {
         if (dash == null)
+        {
             return;
+        }
 
         if (!dash.action.WasPressedThisFrame())
+        {
             return;
+        }
 
         if (dashCooldownTimer > 0f)
+        {
             return;
+        }
 
         StartDash();
     }
 
     private void StartDash()
     {
-        Vector3 up =
-            gravity.TargetUp;
+        Vector3 up = gravity.TargetUp;
 
-        Transform look =
-            orientation != null
-                ? orientation
-                : transform;
+        Transform look = orientation != null ? orientation : transform;
 
-        Vector3 forward =
-            Vector3.ProjectOnPlane(
-                look.forward,
-                up
-            );
+        Vector3 forward = Vector3.ProjectOnPlane(look.forward, up);
 
-        Vector3 right =
-            Vector3.ProjectOnPlane(
-                look.right,
-                up
-            );
+        Vector3 right = Vector3.ProjectOnPlane(look.right, up);
 
         if (forward.sqrMagnitude < 0.001f)
+        {
             return;
+        }
 
         forward.Normalize();
 
         if (right.sqrMagnitude > 0.001f)
-            right.Normalize();
-
-        dashDirection =
-            forward * verticalInput +
-            right * horizontalInput;
-
-        if (dashDirection.sqrMagnitude <
-            0.01f)
         {
-            dashDirection =
-                forward;
+            right.Normalize();
+        }
+
+        dashDirection = forward * verticalInput + right * horizontalInput;
+
+        if (dashDirection.sqrMagnitude < 0.01f)
+        {
+            dashDirection = forward;
         }
 
         dashDirection.Normalize();
 
         dashing = true;
 
-        dashTimer =
-            dashDuration;
+        dashTimer = dashDuration;
 
-        dashCooldownTimer =
-            dashCooldown;
+        dashCooldownTimer = dashCooldown;
 
-        Vector3 gravityVelocity =
-            Vector3.Project(
-                rb.linearVelocity,
-                -up
-            );
+        Vector3 gravityVelocity = Vector3.Project(rb.linearVelocity, -up);
 
-        rb.linearVelocity =
-            gravityVelocity;
+        rb.linearVelocity = gravityVelocity;
     }
 
     private void DashMovement()
     {
-        Vector3 up =
-            gravity.TargetUp;
+        Vector3 up = gravity.TargetUp;
 
-        Vector3 gravityVelocity =
-            Vector3.Project(
-                rb.linearVelocity,
-                -up
-            );
+        Vector3 gravityVelocity = Vector3.Project(rb.linearVelocity, -up);
 
-        rb.linearVelocity =
-            dashDirection *
-            dashForce +
-            gravityVelocity;
+        rb.linearVelocity = dashDirection * dashForce + gravityVelocity;
     }
 
     private void StopDash()
