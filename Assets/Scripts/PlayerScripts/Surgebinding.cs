@@ -88,7 +88,7 @@ public class Surgebinding : MonoBehaviour
     private ObjectLashing selectedObject;
 
     private bool selectingObjectSurface;
-    
+
 
     // =====================================================
     // AWAKE
@@ -198,7 +198,7 @@ public class Surgebinding : MonoBehaviour
             RotateToLash();
         }
 
-        if(absorb != null)
+        if (absorb != null)
         {
             if (absorb.action.IsPressed())
             {
@@ -240,21 +240,22 @@ public class Surgebinding : MonoBehaviour
 
             Debug.Log("got light");
 
-            if (lightComp != null && !(lightComp.intensity == 0f))
+            if (lightComp != null && !(lightComp.intensity == 0f) && StormlightCurrent != StormlightMax)
             {
-                // 3. Decrease the intensity and clamp it so it doesn't go negative
-                lightComp.intensity = Mathf.Max(minIntensity, lightComp.intensity - absorbtionRate);
-                Debug.Log("get dimmed");
+                  // 3. Decrease the intensity and clamp it so it doesn't go negative
+                    lightComp.intensity = Mathf.Max(minIntensity, lightComp.intensity - absorbtionRate);
+                    Debug.Log("get dimmed");
 
-                stormlightEffect.UpdateLantern(lightComp, lightComp.intensity > minIntensity);
+                    stormlightEffect.UpdateLantern(lightComp, lightComp.intensity > minIntensity);
+
+                    CurrentHolder = Mathf.Min(StormlightMax, CurrentHolder += absorbtionRate);
+                    stormlight.GiveStormlight(CurrentHolder / CurrentHolder);
+
+                    if (stormlightEffect != null)
+                    {
+                        stormlightEffect.StartAbsorbing();
+                    }
                 
-                CurrentHolder = Mathf.Min(StormlightMax, CurrentHolder += absorbtionRate);
-                stormlight.GiveStormlight(CurrentHolder/CurrentHolder);
-
-                if (stormlightEffect != null)
-                {
-                    stormlightEffect.StartAbsorbing();
-                }
             }
         }
     }

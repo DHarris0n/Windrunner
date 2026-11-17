@@ -15,7 +15,7 @@ public class StormlightBar : MonoBehaviour
         stormlightBar.maxValue = storm.StormlightMax;
         stormlightBar.minValue = storm.StormlightMin;
         stormlightBar.value = storm.StormlightMax;
-        
+
         storm.StormlightCurrent = storm.StormlightMax;
     }
 
@@ -25,7 +25,7 @@ public class StormlightBar : MonoBehaviour
     }
     public void TakeStormlight(float stormlight)
     {
-        if (storm.StormlightCurrent > storm.StormlightMin) 
+        if (storm.StormlightCurrent > storm.StormlightMin)
         {
             stormlightBar.value -= stormlight;
             storm.StormlightCurrent -= stormlight;
@@ -48,7 +48,10 @@ public class StormlightBar : MonoBehaviour
 
     public void GiveStormlight(float stormlight)
     {
-        stormlightBar.value += stormlight;
-        storm.StormlightCurrent += stormlight;
+        if (storm.StormlightCurrent < storm.StormlightMax)
+        {
+            stormlightBar.value += stormlight;
+            storm.StormlightCurrent += stormlight;
+        }
     }
 }
