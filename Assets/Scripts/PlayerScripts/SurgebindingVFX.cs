@@ -88,9 +88,7 @@ public class SurgebindingVFX : MonoBehaviour
          * while the enemy is moving.
          */
 
-        if (followingEnemy &&
-            selectedEnemyTransform != null &&
-            enemyLashBeam != null)
+        if (followingEnemy && selectedEnemyTransform != null && enemyLashBeam != null)
         {
             UpdateEnemyLashBeam();
         }
@@ -100,53 +98,33 @@ public class SurgebindingVFX : MonoBehaviour
     // NORMAL LASH
     // =====================================================
 
-    public void StartNormalLash(
-        Vector3 start,
-        Vector3 end)
+    public void StartNormalLash(Vector3 start, Vector3 end)
     {
         StopAllEffects();
 
-        SetupBeam(
-            normalLashBeam,
-            start,
-            end
-        );
+        SetupBeam(normalLashBeam, start, end);
 
-        PlayImpact(
-            normalLashImpact,
-            end
-        );
+        PlayImpact(normalLashImpact, end);
     }
 
     // =====================================================
     // STRONG LASH
     // =====================================================
 
-    public void StartStrongLash(
-        Vector3 start,
-        Vector3 end)
+    public void StartStrongLash(Vector3 start, Vector3 end)
     {
         StopAllEffects();
 
-        SetupBeam(
-            strongLashBeam,
-            start,
-            end
-        );
+        SetupBeam(strongLashBeam, start, end);
 
-        PlayImpact(
-            strongLashImpact,
-            end
-        );
+        PlayImpact(strongLashImpact, end);
     }
 
     // =====================================================
     // REVERSE LASH
     // =====================================================
 
-    public void StartReverseLash(
-        Vector3 start,
-        Vector3 end)
+    public void StartReverseLash(Vector3 start, Vector3 end)
     {
         StopAllEffects();
 
@@ -156,12 +134,9 @@ public class SurgebindingVFX : MonoBehaviour
 
         if (reverseLashEffect != null)
         {
-            reverseLashEffect.transform.position =
-                end;
+            reverseLashEffect.transform.position = end;
 
-            reverseLashEffect.gameObject.SetActive(
-                true
-            );
+            reverseLashEffect.gameObject.SetActive(true);
 
             reverseLashEffect.Play();
         }
@@ -170,55 +145,37 @@ public class SurgebindingVFX : MonoBehaviour
          * Optional beam.
          */
 
-        SetupBeam(
-            reverseLashBeam,
-            start,
-            end
-        );
+        SetupBeam(reverseLashBeam, start, end);
     }
 
     // =====================================================
     // ENEMY SELECTION
     // =====================================================
 
-    public void StartEnemySelection(
-        Transform enemy)
+    public void StartEnemySelection(Transform enemy)
     {
         StopEnemySelection();
 
-        selectedEnemyTransform =
-            enemy;
+        selectedEnemyTransform = enemy;
 
         if (enemySelectionEffect != null)
         {
-            enemySelectionEffect.transform.position =
-                enemy.position;
+            enemySelectionEffect.transform.position = enemy.position;
 
-            enemySelectionEffect.gameObject.SetActive(
-                true
-            );
+            enemySelectionEffect.gameObject.SetActive(true);
 
             enemySelectionEffect.Play();
         }
 
         if (enemySelectionBeam != null)
         {
-            enemySelectionBeam.gameObject.SetActive(
-                true
-            );
+            enemySelectionBeam.gameObject.SetActive(true);
 
-            enemySelectionBeam.positionCount =
-                2;
+            enemySelectionBeam.positionCount = 2;
 
-            enemySelectionBeam.SetPosition(
-                0,
-                transform.position
-            );
+            enemySelectionBeam.SetPosition(0, transform.position);
 
-            enemySelectionBeam.SetPosition(
-                1,
-                enemy.position
-            );
+            enemySelectionBeam.SetPosition(1, enemy.position);
         }
     }
 
@@ -229,25 +186,20 @@ public class SurgebindingVFX : MonoBehaviour
     public void UpdateEnemySelection()
     {
         if (selectedEnemyTransform == null)
+        {
             return;
+        }
 
         if (enemySelectionEffect != null)
         {
-            enemySelectionEffect.transform.position =
-                selectedEnemyTransform.position;
+            enemySelectionEffect.transform.position = selectedEnemyTransform.position;
         }
 
         if (enemySelectionBeam != null)
         {
-            enemySelectionBeam.SetPosition(
-                0,
-                transform.position
-            );
+            enemySelectionBeam.SetPosition(0, transform.position);
 
-            enemySelectionBeam.SetPosition(
-                1,
-                selectedEnemyTransform.position
-            );
+            enemySelectionBeam.SetPosition(1, selectedEnemyTransform.position);
         }
     }
 
@@ -257,26 +209,18 @@ public class SurgebindingVFX : MonoBehaviour
 
     public void StopEnemySelection()
     {
-        selectedEnemyTransform =
-            null;
+        selectedEnemyTransform = null;
 
         if (enemySelectionEffect != null)
         {
-            enemySelectionEffect.Stop(
-                true,
-                ParticleSystemStopBehavior.StopEmittingAndClear
-            );
+            enemySelectionEffect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
-            enemySelectionEffect.gameObject.SetActive(
-                false
-            );
+            enemySelectionEffect.gameObject.SetActive(false);
         }
 
         if (enemySelectionBeam != null)
         {
-            enemySelectionBeam.gameObject.SetActive(
-                false
-            );
+            enemySelectionBeam.gameObject.SetActive(false);
         }
     }
 
@@ -284,17 +228,13 @@ public class SurgebindingVFX : MonoBehaviour
     // ENEMY LASH
     // =====================================================
 
-    public void StartEnemyLash(
-        Transform enemy,
-        Vector3 surfacePoint)
+    public void StartEnemyLash(Transform enemy, Vector3 surfacePoint)
     {
         StopEnemySelection();
 
-        selectedEnemyTransform =
-            enemy;
+        selectedEnemyTransform = enemy;
 
-        followingEnemy =
-            true;
+        followingEnemy = true;
 
         /*
          * Start beam.
@@ -302,32 +242,20 @@ public class SurgebindingVFX : MonoBehaviour
 
         if (enemyLashBeam != null)
         {
-            enemyLashBeam.gameObject.SetActive(
-                true
-            );
+            enemyLashBeam.gameObject.SetActive(true);
 
-            enemyLashBeam.positionCount =
-                2;
+            enemyLashBeam.positionCount = 2;
 
-            enemyLashBeam.SetPosition(
-                0,
-                enemy.position
-            );
+            enemyLashBeam.SetPosition(0, enemy.position);
 
-            enemyLashBeam.SetPosition(
-                1,
-                surfacePoint
-            );
+            enemyLashBeam.SetPosition(1, surfacePoint);
         }
 
         /*
          * Surface impact.
          */
 
-        PlayImpact(
-            enemyLashImpact,
-            surfacePoint
-        );
+        PlayImpact(enemyLashImpact, surfacePoint);
 
         /*
          * Effect on enemy.
@@ -335,12 +263,9 @@ public class SurgebindingVFX : MonoBehaviour
 
         if (enemyLashEffect != null)
         {
-            enemyLashEffect.transform.position =
-                enemy.position;
+            enemyLashEffect.transform.position = enemy.position;
 
-            enemyLashEffect.gameObject.SetActive(
-                true
-            );
+            enemyLashEffect.gameObject.SetActive(true);
 
             enemyLashEffect.Play();
         }
@@ -353,31 +278,21 @@ public class SurgebindingVFX : MonoBehaviour
     private void UpdateEnemyLashBeam()
     {
         if (enemyLashBeam == null)
+        {
             return;
+        }
 
-        Vector3 currentStart =
-            enemyLashBeam.GetPosition(0);
+        Vector3 currentStart = enemyLashBeam.GetPosition(0);
 
-        Vector3 targetStart =
-            selectedEnemyTransform.position;
+        Vector3 targetStart = selectedEnemyTransform.position;
 
-        Vector3 newStart =
-            Vector3.Lerp(
-                currentStart,
-                targetStart,
-                beamFollowSpeed *
-                Time.deltaTime
-            );
+        Vector3 newStart = Vector3.Lerp(currentStart, targetStart, beamFollowSpeed * Time.deltaTime);
 
-        enemyLashBeam.SetPosition(
-            0,
-            newStart
-        );
+        enemyLashBeam.SetPosition(0, newStart);
 
         if (enemyLashEffect != null)
         {
-            enemyLashEffect.transform.position =
-                selectedEnemyTransform.position;
+            enemyLashEffect.transform.position = selectedEnemyTransform.position;
         }
     }
 
@@ -387,41 +302,27 @@ public class SurgebindingVFX : MonoBehaviour
 
     public void StopEnemyLash()
     {
-        followingEnemy =
-            false;
+        followingEnemy = false;
 
-        selectedEnemyTransform =
-            null;
+        selectedEnemyTransform = null;
 
         if (enemyLashBeam != null)
         {
-            enemyLashBeam.gameObject.SetActive(
-                false
-            );
+            enemyLashBeam.gameObject.SetActive(false);
         }
 
         if (enemyLashEffect != null)
         {
-            enemyLashEffect.Stop(
-                true,
-                ParticleSystemStopBehavior.StopEmittingAndClear
-            );
+            enemyLashEffect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
-            enemyLashEffect.gameObject.SetActive(
-                false
-            );
+            enemyLashEffect.gameObject.SetActive(false);
         }
 
         if (enemyLashImpact != null)
         {
-            enemyLashImpact.Stop(
-                true,
-                ParticleSystemStopBehavior.StopEmittingAndClear
-            );
+            enemyLashImpact.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
-            enemyLashImpact.gameObject.SetActive(
-                false
-            );
+            enemyLashImpact.gameObject.SetActive(false);
         }
     }
 
@@ -429,54 +330,38 @@ public class SurgebindingVFX : MonoBehaviour
     // BEAM SETUP
     // =====================================================
 
-    private void SetupBeam(
-        LineRenderer beam,
-        Vector3 start,
-        Vector3 end)
+    private void SetupBeam(LineRenderer beam, Vector3 start, Vector3 end)
     {
         if (beam == null)
+        {
             return;
+        }
 
-        beam.positionCount =
-            2;
+        beam.positionCount = 2;
 
-        beam.SetPosition(
-            0,
-            start
-        );
+        beam.SetPosition(0, start);
 
-        beam.SetPosition(
-            1,
-            end
-        );
+        beam.SetPosition(1, end);
 
-        beam.gameObject.SetActive(
-            true
-        );
+        beam.gameObject.SetActive(true);
     }
 
     // =====================================================
     // IMPACT
     // =====================================================
 
-    private void PlayImpact(
-        ParticleSystem effect,
-        Vector3 position)
+    private void PlayImpact(ParticleSystem effect, Vector3 position)
     {
         if (effect == null)
+        {
             return;
+        }
 
-        effect.transform.position =
-            position;
+        effect.transform.position = position;
 
-        effect.gameObject.SetActive(
-            true
-        );
+        effect.gameObject.SetActive(true);
 
-        effect.Stop(
-            true,
-            ParticleSystemStopBehavior.StopEmittingAndClear
-        );
+        effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
         effect.Play();
     }
@@ -491,63 +376,46 @@ public class SurgebindingVFX : MonoBehaviour
 
         StopEnemyLash();
 
-        StopParticle(
-            normalLashImpact
-        );
+        StopParticle(normalLashImpact);
 
-        StopParticle(
-            strongLashImpact
-        );
+        StopParticle(strongLashImpact);
 
-        StopParticle(
-            reverseLashEffect
-        );
+        StopParticle(reverseLashEffect);
 
-        StopBeam(
-            normalLashBeam
-        );
+        StopBeam(normalLashBeam);
 
-        StopBeam(
-            strongLashBeam
-        );
+        StopBeam(strongLashBeam);
 
-        StopBeam(
-            reverseLashBeam
-        );
+        StopBeam(reverseLashBeam);
     }
 
     // =====================================================
     // STOP PARTICLE
     // =====================================================
 
-    private void StopParticle(
-        ParticleSystem effect)
+    private void StopParticle(ParticleSystem effect)
     {
         if (effect == null)
+        {
             return;
+        }
 
-        effect.Stop(
-            true,
-            ParticleSystemStopBehavior.StopEmittingAndClear
-        );
+        effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
-        effect.gameObject.SetActive(
-            false
-        );
+        effect.gameObject.SetActive(false);
     }
 
     // =====================================================
     // STOP BEAM
     // =====================================================
 
-    private void StopBeam(
-        LineRenderer beam)
+    private void StopBeam(LineRenderer beam)
     {
         if (beam == null)
+        {
             return;
+        }
 
-        beam.gameObject.SetActive(
-            false
-        );
+        beam.gameObject.SetActive(false);
     }
 }

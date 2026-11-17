@@ -799,25 +799,17 @@ public class PlayerMovement : MonoBehaviour
     private void WallRunMovement()
     {
         Vector3 up = gravity.TargetUp;
-
         Vector3 velocity = rb.linearVelocity;
-
         Vector3 gravityVelocity = Vector3.Project(velocity, -up);
-
         Vector3 horizontal = velocity - gravityVelocity;
-
         Vector3 targetVelocity = wallRunDirection * wallRunSpeed;
 
         horizontal = Vector3.MoveTowards(horizontal, targetVelocity, wallRunAcceleration * Time.fixedDeltaTime);
 
         rb.linearVelocity = horizontal + gravityVelocity;
-
         rb.AddForce(-wallNormal * wallStickForce, ForceMode.Acceleration);
-
         float normalGravity = gravity.GravityStrength * gravity.GravityMultiplier;
-
         float gravityReduction = Mathf.Max(0f, normalGravity - wallRunGravity);
-
         rb.AddForce(up * gravityReduction, ForceMode.Acceleration);
     }
 

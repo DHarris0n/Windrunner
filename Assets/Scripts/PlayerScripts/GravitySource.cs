@@ -28,16 +28,11 @@ public class GravitySource : MonoBehaviour
         remainingTime = duration;
     }
 
-    public void Initialize(
-        float newRadius,
-        float newForce,
-        float newDuration,
-        Rigidbody newIgnoredRigidbody)
+    public void Initialize(float newRadius, float newForce, float newDuration, Rigidbody newIgnoredRigidbody)
     {
         radius = newRadius;
         force = newForce;
         duration = newDuration;
-
         ignoredRigidbody = newIgnoredRigidbody;
 
         remainingTime = duration;
@@ -55,39 +50,38 @@ public class GravitySource : MonoBehaviour
             return;
         }
 
-        Collider[] objectsInRange =
-            Physics.OverlapSphere(
-                transform.position,
-                radius
-            );
+        Collider[] objectsInRange = Physics.OverlapSphere(transform.position, radius);
 
         foreach (Collider col in objectsInRange)
         {
-            Rigidbody target =
-                col.attachedRigidbody;
+            Rigidbody target = col.attachedRigidbody;
             if (target == null)
-                continue;
-            print(target.name);
-            // Ignore the player.
-            if (target == ignoredRigidbody)
-                continue;
-
-            // Don't pull the source object itself.
-            if (ignoreSelf &&
-                target == sourceRigidbody)
             {
                 continue;
             }
 
-            Vector3 direction =
-                transform.position -
-                target.worldCenterOfMass;
+            print(target.name);
 
-            float distance =
-                direction.magnitude;
+            // Ignore the player.
+            if (target == ignoredRigidbody)
+            {
+                continue;
+            }
+
+            // Don't pull the source object itself.
+            if (ignoreSelf && target == sourceRigidbody)
+            {
+                continue;
+            }
+
+            Vector3 direction = transform.position - target.worldCenterOfMass;
+
+            float distance = direction.magnitude;
 
             if (distance <= 0.01f)
+            {
                 continue;
+            }
 
             direction.Normalize();
 
@@ -96,17 +90,10 @@ public class GravitySource : MonoBehaviour
             // Force becomes weaker farther from the source.
             if (distanceFalloff)
             {
-                currentForce *=
-                    1f -
-                    Mathf.Clamp01(
-                        distance / radius
-                    );
+                currentForce *= 1f - Mathf.Clamp01(distance / radius);
             }
 
-            target.AddForce(
-                direction * currentForce,
-                ForceMode.Impulse
-            );
+            target.AddForce(direction * currentForce, ForceMode.Impulse);
         }
     }
 
@@ -114,9 +101,6 @@ public class GravitySource : MonoBehaviour
     {
         Gizmos.color = Color.magenta;
 
-        Gizmos.DrawWireSphere(
-            transform.position,
-            radius
-        );
+        Gizmos.DrawWireSphere(transform.position, radius);
     }
 }

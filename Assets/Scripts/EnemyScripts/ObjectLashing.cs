@@ -46,15 +46,11 @@ public class ObjectLashing : MonoBehaviour
      * This means the object can be selected and lashed
      * again after it has been released.
      */
-    public bool IsLashed =>
-        state == LashState.BeingLashed ||
-        state == LashState.Hanging;
+    public bool IsLashed => state == LashState.BeingLashed || state == LashState.Hanging;
 
-    public bool IsHanging =>
-        state == LashState.Hanging;
+    public bool IsHanging => state == LashState.Hanging;
 
-    public Vector3 TargetUp =>
-        targetUp;
+    public Vector3 TargetUp => targetUp;
 
     // =====================================================
     // AWAKE
@@ -62,18 +58,13 @@ public class ObjectLashing : MonoBehaviour
 
     private void Awake()
     {
-        rb =
-            GetComponent<Rigidbody>();
+        rb = GetComponent<Rigidbody>();
 
-        objectCollider =
-            GetComponentInChildren<Collider>();
+        objectCollider = GetComponentInChildren<Collider>();
 
         if (rb == null)
         {
-            Debug.LogError(
-                "ObjectLashing requires a Rigidbody.",
-                this
-            );
+            Debug.LogError("ObjectLashing requires a Rigidbody.", this);
 
             enabled = false;
             return;
@@ -82,8 +73,7 @@ public class ObjectLashing : MonoBehaviour
         /*
          * We use our own gravity.
          */
-        rb.useGravity =
-            false;
+        rb.useGravity = false;
     }
 
     // =====================================================
@@ -118,23 +108,16 @@ public class ObjectLashing : MonoBehaviour
 
     private void NormalGravity()
     {
-        rb.AddForce(
-            Vector3.down *
-            gravityStrength,
-            ForceMode.Acceleration
-        );
+        rb.AddForce(Vector3.down * gravityStrength, ForceMode.Acceleration);
     }
 
     // =====================================================
     // LASH TO SURFACE
     // =====================================================
 
-    public void LashToSurface(
-        Vector3 surfaceNormal,
-        Vector3 surfacePoint)
+    public void LashToSurface(Vector3 surfaceNormal, Vector3 surfacePoint)
     {
-        if (surfaceNormal.sqrMagnitude <
-            0.001f)
+        if (surfaceNormal.sqrMagnitude < 0.001f)
         {
             return;
         }
@@ -142,68 +125,47 @@ public class ObjectLashing : MonoBehaviour
         /*
          * Store the surface normal.
          */
-        targetUp =
-            surfaceNormal.normalized;
+        targetUp = surfaceNormal.normalized;
 
         /*
          * Find how far the object's center needs
          * to be from the surface.
          */
-        float colliderDistance =
-            GetColliderDistanceAlongNormal(
-                targetUp
-            );
+        float colliderDistance = GetColliderDistanceAlongNormal(targetUp);
 
         /*
          * Calculate the final position.
          */
-        targetPosition =
-            surfacePoint +
-            targetUp *
-            (
-                colliderDistance +
-                surfaceOffset
-            );
+        targetPosition = surfacePoint + targetUp * (colliderDistance + surfaceOffset);
 
-        lashTimer =
-            lashDuration;
+        lashTimer = lashDuration;
 
-        state =
-            LashState.BeingLashed;
+        state = LashState.BeingLashed;
 
         /*
          * Stop existing movement.
          */
-        rb.linearVelocity =
-            Vector3.zero;
+        rb.linearVelocity = Vector3.zero;
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
-        Debug.Log(
-            name +
-            " LASHED TO SURFACE."
-        );
+        Debug.Log(name + " LASHED TO SURFACE.");
     }
 
     // =====================================================
     // COLLIDER DISTANCE
     // =====================================================
 
-    private float GetColliderDistanceAlongNormal(
-    Vector3 normal)
+    private float GetColliderDistanceAlongNormal(Vector3 normal)
     {
         if (objectCollider == null)
         {
             return 0f;
         }
 
-        Bounds bounds =
-            objectCollider.bounds;
+        Bounds bounds = objectCollider.bounds;
 
-        Vector3 centerToObject =
-            bounds.center -
-            transform.position;
+        Vector3 centerToObject = bounds.center - transform.position;
 
         /*
          * Project the collider bounds onto the
@@ -218,11 +180,7 @@ public class ObjectLashing : MonoBehaviour
          * Account for the collider's bounds center
          * being offset from the object's transform.
          */
-        float centerOffset =
-            Vector3.Dot(
-                centerToObject,
-                normal
-            );
+        float centerOffset = Vector3.Dot(centerToObject, normal);
 
         return radius + centerOffset;
     }
@@ -237,15 +195,11 @@ public class ObjectLashing : MonoBehaviour
         /*
          * Object lashing does not rotate the object.
          */
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
-        Vector3 toTarget =
-            targetPosition -
-            rb.position;
+        Vector3 toTarget = targetPosition - rb.position;
 
-        float distance =
-            toTarget.magnitude;
+        float distance = toTarget.magnitude;
 
         /*
          * Reached the surface.
@@ -259,20 +213,14 @@ public class ObjectLashing : MonoBehaviour
         /*
          * Pull directly toward the surface.
          */
-        Vector3 direction =
-            toTarget.normalized;
+        Vector3 direction = toTarget.normalized;
 
-        rb.AddForce(
-            direction *
-            lashForce,
-            ForceMode.Acceleration
-        );
+        rb.AddForce(direction * lashForce, ForceMode.Acceleration);
 
         /*
          * Count down the duration.
          */
-        lashTimer -=
-            Time.fixedDeltaTime;
+        lashTimer -= Time.fixedDeltaTime;
 
         if (lashTimer <= 0f)
         {
@@ -289,20 +237,16 @@ public class ObjectLashing : MonoBehaviour
         /*
          * Put the object exactly against the surface.
          */
-        rb.position =
-            targetPosition;
+        rb.position = targetPosition;
 
-        rb.linearVelocity =
-            Vector3.zero;
+        rb.linearVelocity = Vector3.zero;
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
         /*
          * Now it is actually hanging.
          */
-        state =
-            LashState.Hanging;
+        state = LashState.Hanging;
     }
 
     // =====================================================
@@ -314,20 +258,16 @@ public class ObjectLashing : MonoBehaviour
         /*
          * Keep the object attached.
          */
-        rb.position =
-            targetPosition;
+        rb.position = targetPosition;
 
-        rb.linearVelocity =
-            Vector3.zero;
+        rb.linearVelocity = Vector3.zero;
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
         /*
          * Count down attachment time.
          */
-        lashTimer -=
-            Time.fixedDeltaTime;
+        lashTimer -= Time.fixedDeltaTime;
 
         if (lashTimer <= 0f)
         {
@@ -346,14 +286,9 @@ public class ObjectLashing : MonoBehaviour
          *
          * The object needs to actually fall.
          */
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
-        rb.AddForce(
-            Vector3.down *
-            gravityStrength,
-            ForceMode.Acceleration
-        );
+        rb.AddForce(Vector3.down * gravityStrength, ForceMode.Acceleration);
 
         /*
          * Once released, the object is no longer lashed.
@@ -370,39 +305,29 @@ public class ObjectLashing : MonoBehaviour
 
     public void ReleaseLashing()
     {
-        if (state ==
-            LashState.Normal ||
-            state ==
-            LashState.Falling)
+        if (state == LashState.Normal || state == LashState.Falling)
         {
             return;
         }
 
-        Debug.Log(
-            name +
-            " LASH RELEASED."
-        );
+        Debug.Log(name + " LASH RELEASED.");
 
         /*
          * Reset stored surface direction.
          */
-        targetUp =
-            Vector3.up;
+        targetUp = Vector3.up;
 
         /*
          * Give the object a small downward push.
          */
-        rb.linearVelocity =
-            Vector3.down * 2f;
+        rb.linearVelocity = Vector3.down * 2f;
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
         /*
          * Object is now falling.
          */
-        state =
-            LashState.Falling;
+        state = LashState.Falling;
     }
 
     // =====================================================
@@ -418,14 +343,9 @@ public class ObjectLashing : MonoBehaviour
     // DURATION
     // =====================================================
 
-    public void SetLashDuration(
-        float duration)
+    public void SetLashDuration(float duration)
     {
-        lashTimer =
-            Mathf.Max(
-                0f,
-                duration
-            );
+        lashTimer = Mathf.Max(0f, duration);
     }
 
     // =====================================================
@@ -434,23 +354,15 @@ public class ObjectLashing : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        if (state ==
-            LashState.Normal)
+        if (state == LashState.Normal)
         {
             return;
         }
 
-        Gizmos.color =
-            Color.magenta;
+        Gizmos.color = Color.magenta;
 
-        Gizmos.DrawLine(
-            transform.position,
-            targetPosition
-        );
+        Gizmos.DrawLine(transform.position, targetPosition);
 
-        Gizmos.DrawSphere(
-            targetPosition,
-            0.1f
-        );
+        Gizmos.DrawSphere(targetPosition, 0.1f);
     }
 }

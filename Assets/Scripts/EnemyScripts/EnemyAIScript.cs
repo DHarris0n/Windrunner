@@ -45,19 +45,15 @@ public class EnemyAIScript : MonoBehaviour
 
         if (player == null)
         {
-            GameObject playerObject =
-                GameObject.Find("Player");
+            GameObject playerObject = GameObject.Find("Player");
 
             if (playerObject != null)
             {
-                player =
-                    playerObject.transform;
+                player = playerObject.transform;
             }
             else
             {
-                Debug.LogError(
-                    "Enemy cannot find GameObject named 'Player'."
-                );
+                Debug.LogError("Enemy cannot find GameObject named 'Player'.");
             }
         }
 
@@ -67,16 +63,12 @@ public class EnemyAIScript : MonoBehaviour
 
         if (agent == null)
         {
-            agent =
-                GetComponent<NavMeshAgent>();
+            agent = GetComponent<NavMeshAgent>();
         }
 
         if (agent == null)
         {
-            Debug.LogError(
-                gameObject.name +
-                " does not have a NavMeshAgent!"
-            );
+            Debug.LogError(gameObject.name + " does not have a NavMeshAgent!");
 
             enabled = false;
 
@@ -87,14 +79,11 @@ public class EnemyAIScript : MonoBehaviour
          * We control rotation ourselves.
          */
 
-        agent.updateRotation =
-            false;
+        agent.updateRotation = false;
 
-        agent.updatePosition =
-            true;
+        agent.updatePosition = true;
 
-        agent.isStopped =
-            false;
+        agent.isStopped = false;
 
         currentHealth = maxHealth;
     }
@@ -106,34 +95,32 @@ public class EnemyAIScript : MonoBehaviour
     private void Update()
     {
         if (player == null)
+        {
             return;
+        }
 
         if (agent == null)
+        {
             return;
+        }
 
         if (!agent.enabled)
+        {
             return;
+        }
 
         if (!agent.isOnNavMesh)
+        {
             return;
+        }
 
         // =================================================
         // PLAYER DETECTION
         // =================================================
 
-        playerInSightRange =
-            Physics.CheckSphere(
-                transform.position,
-                sightRange,
-                whatIsPlayer
-            );
+        playerInSightRange = Physics.CheckSphere(transform.position, sightRange, whatIsPlayer);
 
-        playerInAttackRange =
-            Physics.CheckSphere(
-                transform.position,
-                attackRange,
-                whatIsPlayer
-            );
+        playerInAttackRange = Physics.CheckSphere(transform.position, attackRange, whatIsPlayer);
 
         // =================================================
         // AI STATES
@@ -149,10 +136,7 @@ public class EnemyAIScript : MonoBehaviour
 
             Patrolling();
         }
-        else if (
-            playerInSightRange &&
-            !playerInAttackRange
-        )
+        else if (playerInSightRange && !playerInAttackRange)
         {
             /*
              * Player is visible but too far away
@@ -163,10 +147,7 @@ public class EnemyAIScript : MonoBehaviour
 
             ChasePlayer();
         }
-        else if (
-            playerInSightRange &&
-            playerInAttackRange
-        )
+        else if (playerInSightRange && playerInAttackRange)
         {
             /*
              * Player is close enough.
@@ -185,14 +166,15 @@ public class EnemyAIScript : MonoBehaviour
     private void Patrolling()
     {
         if (!agent.isOnNavMesh)
+        {
             return;
+        }
 
         /*
          * Make sure the agent is moving.
          */
 
-        agent.isStopped =
-            false;
+        agent.isStopped = false;
 
         /*
          * Find a new patrol point if necessary.
@@ -212,15 +194,11 @@ public class EnemyAIScript : MonoBehaviour
          * Move toward patrol point.
          */
 
-        bool pathFound =
-            agent.SetDestination(
-                walkPoint
-            );
+        bool pathFound = agent.SetDestination(walkPoint);
 
         if (!pathFound)
         {
-            walkPointSet =
-                false;
+            walkPointSet = false;
 
             return;
         }
@@ -231,21 +209,16 @@ public class EnemyAIScript : MonoBehaviour
 
         if (agent.hasPath)
         {
-            RotateTowards(
-                agent.steeringTarget
-            );
+            RotateTowards(agent.steeringTarget);
         }
 
         /*
          * Check if we reached the patrol point.
          */
 
-        if (!agent.pathPending &&
-            agent.remainingDistance <=
-            agent.stoppingDistance + 0.5f)
+        if (!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.5f)
         {
-            walkPointSet =
-                false;
+            walkPointSet = false;
         }
     }
 
@@ -261,25 +234,11 @@ public class EnemyAIScript : MonoBehaviour
 
         for (int i = 0; i < 10; i++)
         {
-            float randomX =
-                Random.Range(
-                    -walkPointRange,
-                    walkPointRange
-                );
+            float randomX = Random.Range(-walkPointRange, walkPointRange);
 
-            float randomZ =
-                Random.Range(
-                    -walkPointRange,
-                    walkPointRange
-                );
+            float randomZ = Random.Range(-walkPointRange, walkPointRange);
 
-            Vector3 randomPoint =
-                transform.position +
-                new Vector3(
-                    randomX,
-                    0f,
-                    randomZ
-                );
+            Vector3 randomPoint = transform.position + new Vector3(randomX, 0f, randomZ);
 
             /*
              * Find the closest NavMesh position.
@@ -287,18 +246,11 @@ public class EnemyAIScript : MonoBehaviour
 
             NavMeshHit hit;
 
-            if (NavMesh.SamplePosition(
-                randomPoint,
-                out hit,
-                5f,
-                NavMesh.AllAreas
-            ))
+            if (NavMesh.SamplePosition(randomPoint, out hit, 5f, NavMesh.AllAreas))
             {
-                walkPoint =
-                    hit.position;
+                walkPoint = hit.position;
 
-                walkPointSet =
-                    true;
+                walkPointSet = true;
 
                 return;
             }
@@ -308,8 +260,7 @@ public class EnemyAIScript : MonoBehaviour
          * No valid point found.
          */
 
-        walkPointSet =
-            false;
+        walkPointSet = false;
     }
 
     // =====================================================
@@ -327,24 +278,17 @@ public class EnemyAIScript : MonoBehaviour
          * Make sure the enemy is moving.
          */
 
-        agent.isStopped =
-            false;
+        agent.isStopped = false;
 
         /*
          * Chase the player.
          */
 
-        bool pathFound =
-            agent.SetDestination(
-                player.position
-            );
+        bool pathFound = agent.SetDestination(player.position);
 
         if (!pathFound)
         {
-            Debug.LogWarning(
-                gameObject.name +
-                " could not find a path to the player."
-            );
+            Debug.LogWarning(gameObject.name + " could not find a path to the player.");
 
             return;
         }
@@ -355,9 +299,7 @@ public class EnemyAIScript : MonoBehaviour
 
         if (agent.hasPath)
         {
-            RotateTowards(
-                agent.steeringTarget
-            );
+            RotateTowards(agent.steeringTarget);
         }
     }
 
@@ -368,22 +310,21 @@ public class EnemyAIScript : MonoBehaviour
     private void AttackPlayer()
     {
         if (!agent.isOnNavMesh)
+        {
             return;
+        }
 
         /*
          * Stop moving.
          */
 
-        agent.isStopped =
-            true;
+        agent.isStopped = true;
 
         /*
          * Face the player.
          */
 
-        RotateTowards(
-            player.position
-        );
+        RotateTowards(player.position);
 
         /*
          * Don't attack every frame.
@@ -400,10 +341,7 @@ public class EnemyAIScript : MonoBehaviour
 
         if (projectile == null)
         {
-            Debug.LogWarning(
-                gameObject.name +
-                " has no projectile assigned!"
-            );
+            Debug.LogWarning(gameObject.name + " has no projectile assigned!");
 
             return;
         }
@@ -412,19 +350,15 @@ public class EnemyAIScript : MonoBehaviour
          * Calculate shooting direction.
          */
 
-        Vector3 shootDirection =
-            player.position -
-            transform.position;
+        Vector3 shootDirection = player.position - transform.position;
 
         /*
          * Ignore height difference.
          */
 
-        shootDirection.y =
-            0f;
+        shootDirection.y = 0f;
 
-        if (shootDirection.sqrMagnitude <
-            0.01f)
+        if (shootDirection.sqrMagnitude < 0.01f)
         {
             return;
         }
@@ -435,104 +369,68 @@ public class EnemyAIScript : MonoBehaviour
          * Spawn projectile in front of enemy.
          */
 
-        Vector3 spawnPosition =
-            transform.position +
-            shootDirection *
-            1.5f;
+        Vector3 spawnPosition = transform.position + shootDirection * 1.5f;
 
         /*
          * Spawn projectile.
          */
 
-        GameObject newProjectile =
-            Instantiate(
-                projectile,
-                spawnPosition,
-                Quaternion.LookRotation(
-                    shootDirection
-                )
-            );
+        GameObject newProjectile = Instantiate(projectile, spawnPosition, Quaternion.LookRotation(shootDirection));
 
         /*
          * Give projectile velocity.
          */
 
-        Rigidbody rb =
-            newProjectile.GetComponent<Rigidbody>();
+        Rigidbody rb = newProjectile.GetComponent<Rigidbody>();
 
         if (rb != null)
         {
-            rb.linearVelocity =
-                shootDirection *
-                16f;
+            rb.linearVelocity = shootDirection * 16f;            
         }
         else
         {
-            Debug.LogWarning(
-                "Projectile does not have a Rigidbody!"
-            );
+            Debug.LogWarning("Projectile does not have a Rigidbody!");
         }
 
         /*
          * Start attack cooldown.
          */
 
-        alreadyAttacked =
-            true;
+        alreadyAttacked = true;
 
-        Invoke(
-            nameof(ResetAttack),
-            timeBetweenAttacks
-        );
+        Invoke(nameof(ResetAttack), timeBetweenAttacks);
 
         /*
          * Destroy projectile after 2 seconds.
          */
 
-        Destroy(
-            newProjectile,
-            2f
-        );
+        Destroy(newProjectile, 2f);
     }
 
     // =====================================================
     // ROTATION
     // =====================================================
 
-    private void RotateTowards(
-        Vector3 target)
+    private void RotateTowards(Vector3 target)
     {
-        Vector3 direction =
-            target -
-            transform.position;
+        Vector3 direction = target - transform.position;
 
         /*
          * Ignore vertical difference.
          */
 
-        direction.y =
-            0f;
+        direction.y = 0f;
 
-        if (direction.sqrMagnitude <
-            0.01f)
+        if (direction.sqrMagnitude < 0.01f)
         {
             return;
         }
 
         direction.Normalize();
 
-        Quaternion targetRotation =
-            Quaternion.LookRotation(
-                direction
-            );
+        Quaternion targetRotation = Quaternion.LookRotation(direction);
 
-        transform.rotation =
-            Quaternion.Slerp(
-                transform.rotation,
-                targetRotation,
-                rotationSpeed *
-                Time.deltaTime
-            );
+        transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
     }
 
     // =====================================================
@@ -541,19 +439,16 @@ public class EnemyAIScript : MonoBehaviour
 
     private void ResetAttack()
     {
-        alreadyAttacked =
-            false;
+        alreadyAttacked = false;
     }
 
     // =====================================================
     // DAMAGE
     // =====================================================
 
-    public void TakeDamage(
-        int damage)
+    public void TakeDamage(int damage)
     {
-        currentHealth -=
-            damage;
+        currentHealth -= damage;
 
         if (currentHealth <= 0)
         {
@@ -561,29 +456,22 @@ public class EnemyAIScript : MonoBehaviour
              * Stop the NavMeshAgent.
              */
 
-            if (agent != null &&
-                agent.enabled)
+            if (agent != null && agent.enabled)
             {
-                agent.isStopped =
-                    true;
+                agent.isStopped = true;
             }
 
             /*
              * Cancel any pending attack reset.
              */
 
-            CancelInvoke(
-                nameof(ResetAttack)
-            );
+            CancelInvoke(nameof(ResetAttack));
 
             /*
              * Destroy enemy.
              */
 
-            Invoke(
-                nameof(DestroyEnemy),
-                2f
-            );
+            Invoke(nameof(DestroyEnemy), 2f);
         }
     }
 
@@ -593,9 +481,7 @@ public class EnemyAIScript : MonoBehaviour
 
     private void DestroyEnemy()
     {
-        Destroy(
-            gameObject
-        );
+        Destroy(gameObject);
     }
 
     // =====================================================
@@ -608,25 +494,17 @@ public class EnemyAIScript : MonoBehaviour
          * Attack range.
          */
 
-        Gizmos.color =
-            Color.red;
+        Gizmos.color = Color.red;
 
-        Gizmos.DrawWireSphere(
-            transform.position,
-            attackRange
-        );
+        Gizmos.DrawWireSphere(transform.position, attackRange);
 
         /*
          * Sight range.
          */
 
-        Gizmos.color =
-            Color.yellow;
+        Gizmos.color = Color.yellow;
 
-        Gizmos.DrawWireSphere(
-            transform.position,
-            sightRange
-        );
+        Gizmos.DrawWireSphere(transform.position, sightRange);
 
         /*
          * Patrol point.
@@ -634,18 +512,11 @@ public class EnemyAIScript : MonoBehaviour
 
         if (walkPointSet)
         {
-            Gizmos.color =
-                Color.blue;
+            Gizmos.color = Color.blue;
 
-            Gizmos.DrawSphere(
-                walkPoint,
-                0.25f
-            );
+            Gizmos.DrawSphere(walkPoint, 0.25f);
 
-            Gizmos.DrawLine(
-                transform.position,
-                walkPoint
-            );
+            Gizmos.DrawLine(transform.position, walkPoint);
         }
     }
 }

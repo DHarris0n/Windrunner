@@ -104,7 +104,10 @@ public class AttackScript : MonoBehaviour
 
     public void ChangeAnimationState(string newState)
     {
-        if (currentAnimationState == newState) return;
+        if (currentAnimationState == newState)
+        {
+            return;
+        }
 
         currentAnimationState = newState;
         anim.CrossFadeInFixedTime(currentAnimationState, 0.2f);
@@ -136,17 +139,19 @@ public class AttackScript : MonoBehaviour
         DisableAction(attack);
     }
 
-    private void EnableAction(
-        InputActionReference action)
+    private void EnableAction(InputActionReference action)
     {
         if (action != null)
+        {
             action.action.Enable();
+        }
     }
 
-    private void DisableAction(
-        InputActionReference action)
+    private void DisableAction(InputActionReference action)
     {
         if (action != null)
+        {
             action.action.Disable();
+        }
     }
 }

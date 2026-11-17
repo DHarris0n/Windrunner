@@ -78,7 +78,7 @@ public class EnemyLashing : MonoBehaviour
      */
     private Quaternion surfaceRotation;
 
-    private bool hasOriginalRotation;
+    //private bool hasOriginalRotation;
 
     // =====================================================
     // STATE
@@ -86,14 +86,11 @@ public class EnemyLashing : MonoBehaviour
 
     public LashState state = LashState.Normal;
 
-    public bool IsLashed =>
-        state != LashState.Normal;
+    public bool IsLashed => state != LashState.Normal;
 
-    public bool IsHanging =>
-        state == LashState.Hanging;
+    public bool IsHanging => state == LashState.Hanging;
 
-    public Vector3 TargetUp =>
-        targetUp;
+    public Vector3 TargetUp => targetUp;
 
     // =====================================================
     // AWAKE
@@ -101,23 +98,18 @@ public class EnemyLashing : MonoBehaviour
 
     private void Awake()
     {
-        rb =
-            GetComponent<Rigidbody>();
+        rb = GetComponent<Rigidbody>();
 
-        enemyCollider =
-            GetComponentInChildren<Collider>();
+        enemyCollider = GetComponentInChildren<Collider>();
 
         if (agent == null)
         {
-            agent =
-                GetComponent<NavMeshAgent>();
+            agent = GetComponent<NavMeshAgent>();
         }
 
-        rb.useGravity =
-            false;
+        rb.useGravity = false;
 
-        rb.freezeRotation =
-            true;
+        rb.freezeRotation = true;
 
         /*
          * The NavMeshAgent must NOT control the enemy's
@@ -126,11 +118,9 @@ public class EnemyLashing : MonoBehaviour
 
         if (agent != null)
         {
-            agent.updatePosition =
-                true;
+            agent.updatePosition = true;
 
-            agent.updateRotation =
-                false;
+            agent.updateRotation = false;
         }
     }
 
@@ -178,23 +168,16 @@ public class EnemyLashing : MonoBehaviour
 
     private void NormalGravity()
     {
-        rb.AddForce(
-            Vector3.down *
-            gravityStrength,
-            ForceMode.Acceleration
-        );
+        rb.AddForce(Vector3.down * gravityStrength, ForceMode.Acceleration);
     }
 
     // =====================================================
     // LASH
     // =====================================================
 
-    public void LashToSurface(
-        Vector3 surfaceNormal,
-        Vector3 surfacePoint)
+    public void LashToSurface(Vector3 surfaceNormal, Vector3 surfacePoint)
     {
-        if (surfaceNormal.sqrMagnitude <
-            0.001f)
+        if (surfaceNormal.sqrMagnitude < 0.001f)
         {
             return;
         }
@@ -208,36 +191,22 @@ public class EnemyLashing : MonoBehaviour
          * the enemy lands again.
          */
 
-        originalRotation =
-            rb.rotation;
+        originalRotation = rb.rotation;
 
-        hasOriginalRotation =
-            true;
-
-        /*
+         /*
          * Store the surface normal.
          */
 
-        targetUp =
-            surfaceNormal.normalized;
+        targetUp = surfaceNormal.normalized;
 
         /*
          * Calculate how far the enemy's CENTER needs
          * to be from the surface.
          */
 
-        float colliderDistance =
-            GetColliderDistanceAlongNormal(
-                targetUp
-            );
+        float colliderDistance = GetColliderDistanceAlongNormal(targetUp);
 
-        targetPosition =
-            surfacePoint +
-            targetUp *
-            (
-                colliderDistance +
-                surfaceOffset
-            );
+        targetPosition = surfacePoint + targetUp * (colliderDistance + surfaceOffset);
 
         /*
          * =================================================
@@ -251,26 +220,22 @@ public class EnemyLashing : MonoBehaviour
          * initial stun.
          */
 
-        surfaceRotation =
-            CalculateSurfaceRotation();
+        surfaceRotation = CalculateSurfaceRotation();
 
         /*
          * Stop all existing movement.
          */
 
-        rb.linearVelocity =
-            Vector3.zero;
+        rb.linearVelocity = Vector3.zero;
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
         /*
          * Make sure the enemy starts in its original
          * rotation.
          */
 
-        rb.rotation =
-            originalRotation;
+        rb.rotation = originalRotation;
 
         /*
          * Disable AI.
@@ -278,44 +243,34 @@ public class EnemyLashing : MonoBehaviour
 
         DisableAgent();
 
-        lashTimer =
-            lashDuration;
+        lashTimer = lashDuration;
 
-        stunTimer =
-            stunDuration;
+        stunTimer = stunDuration;
 
-        landingStunTimer =
-            0f;
+        landingStunTimer = 0f;
 
-        state =
-            LashState.BeingLashed;
+        state = LashState.BeingLashed;
 
-        Debug.Log(
-            name +
-            " LASHED TO SURFACE."
-        );
+        Debug.Log(name + " LASHED TO SURFACE.");
     }
 
     // =====================================================
     // COLLIDER DISTANCE
     // =====================================================
 
-    private float GetColliderDistanceAlongNormal(
-        Vector3 normal)
+    private float GetColliderDistanceAlongNormal(Vector3 normal)
     {
         if (enemyCollider == null)
         {
             return 1f;
         }
 
-        Bounds bounds =
-            enemyCollider.bounds;
+        Bounds bounds = enemyCollider.bounds;
 
-        Vector3 extents =
-            bounds.extents;
+        Vector3 extents = bounds.extents;
 
-        Vector3 absNormal =
-            new Vector3(
+        Vector3 absNormal = new Vector3
+            (
                 Mathf.Abs(normal.x),
                 Mathf.Abs(normal.y),
                 Mathf.Abs(normal.z)
@@ -335,74 +290,48 @@ public class EnemyLashing : MonoBehaviour
 
     private Quaternion CalculateSurfaceRotation()
     {
-        Vector3 up =
-            targetUp.normalized;
+        Vector3 up = targetUp.normalized;
 
         /*
          * Start with the enemy's original forward direction.
          */
 
-        Vector3 forward =
-            originalRotation *
-            Vector3.forward;
+        Vector3 forward = originalRotation * Vector3.forward;
 
         /*
          * Project the original forward direction onto
          * the surface plane.
          */
 
-        forward =
-            Vector3.ProjectOnPlane(
-                forward,
-                up
-            );
+        forward = Vector3.ProjectOnPlane(forward, up);
 
         /*
          * If the forward direction is invalid, use the
          * original right direction.
          */
 
-        if (forward.sqrMagnitude <
-            0.001f)
+        if (forward.sqrMagnitude < 0.001f)
         {
-            forward =
-                Vector3.ProjectOnPlane(
-                    originalRotation *
-                    Vector3.right,
-                    up
-                );
+            forward = Vector3.ProjectOnPlane(originalRotation * Vector3.right, up);
         }
 
         /*
          * Final fallback.
          */
 
-        if (forward.sqrMagnitude <
-            0.001f)
+        if (forward.sqrMagnitude < 0.001f)
         {
-            forward =
-                Vector3.Cross(
-                    up,
-                    Vector3.right
-                );
+            forward = Vector3.Cross(up, Vector3.right);
         }
 
-        if (forward.sqrMagnitude <
-            0.001f)
+        if (forward.sqrMagnitude < 0.001f)
         {
-            forward =
-                Vector3.Cross(
-                    up,
-                    Vector3.forward
-                );
+            forward = Vector3.Cross(up, Vector3.forward);
         }
 
         forward.Normalize();
 
-        return Quaternion.LookRotation(
-            forward,
-            up
-        );
+        return Quaternion.LookRotation(forward, up);
     }
 
     // =====================================================
@@ -419,21 +348,13 @@ public class EnemyLashing : MonoBehaviour
          * Keep the original rotation.
          */
 
-        /*agent.updatePosition =
-                false;*/
+        rb.rotation = originalRotation;
 
-        rb.rotation =
-            originalRotation;
+        rb.angularVelocity = Vector3.zero;
 
-        rb.angularVelocity =
-            Vector3.zero;
+        Vector3 toTarget = targetPosition - rb.position;
 
-        Vector3 toTarget =
-            targetPosition -
-            rb.position;
-
-        float distance =
-            toTarget.magnitude;
+        float distance = toTarget.magnitude;
 
         /*
          * Reached the surface.
@@ -449,21 +370,15 @@ public class EnemyLashing : MonoBehaviour
          * Pull toward the surface.
          */
 
-        Vector3 direction =
-            toTarget.normalized;
+        Vector3 direction = toTarget.normalized;
 
-        rb.AddForce(
-            direction *
-            lashForce,
-            ForceMode.Acceleration
-        );
+        rb.AddForce(direction * lashForce, ForceMode.Acceleration);
 
         /*
          * Count down Lashing duration.
          */
 
-        lashTimer -=
-            Time.fixedDeltaTime;
+        lashTimer -= Time.fixedDeltaTime;
 
         if (lashTimer <= 0f)
         {
@@ -481,14 +396,11 @@ public class EnemyLashing : MonoBehaviour
          * Place the enemy exactly against the surface.
          */
 
-        rb.position =
-            targetPosition;
+        rb.position = targetPosition;
 
-        rb.linearVelocity =
-            Vector3.zero;
+        rb.linearVelocity = Vector3.zero;
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
         /*
          * IMPORTANT:
@@ -499,19 +411,13 @@ public class EnemyLashing : MonoBehaviour
          * AFTER the stun timer has finished.
          */
 
-        rb.rotation =
-            originalRotation;
+        rb.rotation = originalRotation;
 
-        stunTimer =
-            stunDuration;
+        stunTimer = stunDuration;
 
-        state =
-            LashState.Stunned;
+        state = LashState.Stunned;
 
-        Debug.Log(
-            name +
-            " HIT SURFACE."
-        );
+        Debug.Log(name + " HIT SURFACE.");
     }
 
     // =====================================================
@@ -527,27 +433,21 @@ public class EnemyLashing : MonoBehaviour
         /*agent.updatePosition =
                 true;*/
 
-        rb.position =
-            targetPosition;
+        rb.position = targetPosition;
 
-        rb.linearVelocity =
-            Vector3.zero;
+        rb.linearVelocity = Vector3.zero;
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
         /*
          * Keep ORIGINAL rotation during stun.
          */
 
-        rb.rotation =
-            originalRotation;
+        rb.rotation = originalRotation;
 
-        stunTimer -=
-            Time.fixedDeltaTime;
+        stunTimer -= Time.fixedDeltaTime;
 
-        lashTimer -=
-            Time.fixedDeltaTime;
+        lashTimer -= Time.fixedDeltaTime;
 
         /*
          * Lashing timer expired.
@@ -567,14 +467,9 @@ public class EnemyLashing : MonoBehaviour
 
         if (stunTimer <= 0f)
         {
-            state =
-                LashState.Hanging;
+            state = LashState.Hanging;
 
-            Debug.Log(
-                name +
-                " STUN FINISHED. " +
-                "ROTATING TO LASHING SURFACE."
-            );
+            Debug.Log(name + " STUN FINISHED. " + "ROTATING TO LASHING SURFACE.");
         }
     }
 
@@ -588,14 +483,11 @@ public class EnemyLashing : MonoBehaviour
          * Keep the enemy attached to the surface.
          */
 
-        rb.position =
-            targetPosition;
+        rb.position = targetPosition;
 
-        rb.linearVelocity =
-            Vector3.zero;
+        rb.linearVelocity = Vector3.zero;
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
         /*
          * NOW the enemy is allowed to rotate toward
@@ -604,8 +496,7 @@ public class EnemyLashing : MonoBehaviour
 
         RotateToSurface();
 
-        lashTimer -=
-            Time.fixedDeltaTime;
+        lashTimer -= Time.fixedDeltaTime;
 
         if (lashTimer <= 0f)
         {
@@ -619,20 +510,9 @@ public class EnemyLashing : MonoBehaviour
 
     private void RotateToSurface()
     {
-        float t =
-            1f -
-            Mathf.Exp(
-                -rotationSpeed *
-                Time.fixedDeltaTime
-            );
+        float t = 1f - Mathf.Exp(-rotationSpeed * Time.fixedDeltaTime);
 
-        rb.MoveRotation(
-            Quaternion.Slerp(
-                rb.rotation,
-                surfaceRotation,
-                t
-            )
-        );
+        rb.MoveRotation(Quaternion.Slerp(rb.rotation, surfaceRotation, t));
     }
 
     // =====================================================
@@ -648,18 +528,13 @@ public class EnemyLashing : MonoBehaviour
          * falling.
          */
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
         /*
          * Apply normal gravity.
          */
 
-        rb.AddForce(
-            Vector3.down *
-            gravityStrength,
-            ForceMode.Acceleration
-        );
+        rb.AddForce(Vector3.down * gravityStrength, ForceMode.Acceleration);
 
         /*
          * Check if the enemy has landed.
@@ -667,27 +542,20 @@ public class EnemyLashing : MonoBehaviour
 
         if (HasLanded())
         {
-            rb.linearVelocity =
-                Vector3.zero;
+            rb.linearVelocity = Vector3.zero;
 
-            rb.angularVelocity =
-                Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
 
             /*
              * Keep the Lashing rotation during the
              * landing stun.
              */
 
-            landingStunTimer =
-                landingStunDuration;
+            landingStunTimer = landingStunDuration;
 
-            state =
-                LashState.LandingStunned;
+            state = LashState.LandingStunned;
 
-            Debug.Log(
-                name +
-                " LANDED AFTER LASH."
-            );
+            Debug.Log(name + " LANDED AFTER LASH.");
         }
     }
 
@@ -699,34 +567,18 @@ public class EnemyLashing : MonoBehaviour
     {
         if (enemyCollider == null)
         {
-            return Physics.Raycast(
-                transform.position,
-                Vector3.down,
-                landingCheckDistance,
-                groundLayer
-            );
+            return Physics.Raycast(transform.position, Vector3.down, landingCheckDistance, groundLayer);
         }
 
-        Bounds bounds =
-            enemyCollider.bounds;
+        Bounds bounds = enemyCollider.bounds;
 
         /*
          * Start near the bottom of the collider.
          */
 
-        Vector3 origin =
-            new Vector3(
-                bounds.center.x,
-                bounds.min.y + 0.02f,
-                bounds.center.z
-            );
+        Vector3 origin = new Vector3(bounds.center.x, bounds.min.y + 0.02f, bounds.center.z);
 
-        return Physics.Raycast(
-            origin,
-            Vector3.down,
-            landingCheckDistance,
-            groundLayer
-        );
+        return Physics.Raycast(origin, Vector3.down, landingCheckDistance, groundLayer);
     }
 
     // =====================================================
@@ -741,22 +593,18 @@ public class EnemyLashing : MonoBehaviour
          * DO NOT rotate back yet.
          */
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
-        rb.linearVelocity =
-            Vector3.zero;
+        rb.linearVelocity = Vector3.zero;
 
         /*
          * Keep the surface/Lashing rotation during the
          * post-landing stun.
          */
 
-        rb.rotation =
-            surfaceRotation;
+        rb.rotation = surfaceRotation;
 
-        landingStunTimer -=
-            Time.fixedDeltaTime;
+        landingStunTimer -= Time.fixedDeltaTime;
 
         /*
          * Landing stun has finished.
@@ -766,14 +614,9 @@ public class EnemyLashing : MonoBehaviour
 
         if (landingStunTimer <= 0f)
         {
-            state =
-                LashState.ReturningRotation;
+            state = LashState.ReturningRotation;
 
-            Debug.Log(
-                name +
-                " LANDING STUN FINISHED. " +
-                "RETURNING TO ORIGINAL ROTATION."
-            );
+            Debug.Log(name + " LANDING STUN FINISHED. " + "RETURNING TO ORIGINAL ROTATION.");
         }
     }
 
@@ -787,60 +630,33 @@ public class EnemyLashing : MonoBehaviour
          * Normal gravity continues.
          */
 
-        rb.AddForce(
-            Vector3.down *
-            gravityStrength,
-            ForceMode.Acceleration
-        );
+        rb.AddForce(Vector3.down * gravityStrength, ForceMode.Acceleration);
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
         /*
          * Smoothly return to the rotation from before
          * the Lashing.
          */
 
-        float t =
-            1f -
-            Mathf.Exp(
-                -returnRotationSpeed *
-                Time.fixedDeltaTime
-            );
+        float t = 1f - Mathf.Exp(-returnRotationSpeed * Time.fixedDeltaTime);
 
-        rb.MoveRotation(
-            Quaternion.Slerp(
-                rb.rotation,
-                originalRotation,
-                t
-            )
-        );
+        rb.MoveRotation(Quaternion.Slerp(rb.rotation, originalRotation, t));
 
         /*
          * Once close enough, snap to the exact original
          * rotation.
          */
 
-        if (Quaternion.Angle(
-            rb.rotation,
-            originalRotation
-        ) < 0.5f)
+        if (Quaternion.Angle(rb.rotation, originalRotation) < 0.5f)
         {
-            rb.rotation =
-                originalRotation;
+            rb.rotation = originalRotation;
 
-            hasOriginalRotation =
-                false;
-
-            state =
-                LashState.Normal;
+            state = LashState.Normal;
 
             EnableAgent();
 
-            Debug.Log(
-                name +
-                " RETURNED TO ORIGINAL ROTATION."
-            );
+            Debug.Log(name + " RETURNED TO ORIGINAL ROTATION.");
         }
     }
 
@@ -851,15 +667,15 @@ public class EnemyLashing : MonoBehaviour
     private void DisableAgent()
     {
         if (agent == null)
+        {
             return;
+        }
 
-        agentWasEnabled =
-            agent.enabled;
+        agentWasEnabled = agent.enabled;
 
         if (agent.enabled)
         {
-            agent.enabled =
-                false;
+            agent.enabled = false;
         }
     }
 
@@ -870,29 +686,27 @@ public class EnemyLashing : MonoBehaviour
     private void EnableAgent()
     {
         if (agent == null)
+        {
             return;
+        }
 
         if (!agentWasEnabled)
+        {
             return;
+        }
 
         if (agent.enabled)
+        {
             return;
+        }
 
         NavMeshHit navHit;
 
-        if (NavMesh.SamplePosition(
-            transform.position,
-            out navHit,
-            2f,
-            NavMesh.AllAreas
-        ))
+        if (NavMesh.SamplePosition(transform.position, out navHit, 2f, NavMesh.AllAreas))
         {
-            agent.enabled =
-                true;
+            agent.enabled = true;
 
-            agent.Warp(
-                navHit.position
-            );
+            agent.Warp(navHit.position);
         }
     }
 
@@ -902,33 +716,26 @@ public class EnemyLashing : MonoBehaviour
 
     public void ReleaseLashing()
     {
-        if (state ==
-            LashState.Normal)
+        if (state == LashState.Normal)
         {
             return;
         }
 
-        Debug.Log(
-            name +
-            " LASH RELEASED."
-        );
+        Debug.Log(name + "LASH RELEASED.");
 
         /*
          * Restore normal gravity direction.
          */
 
-        targetUp =
-            Vector3.up;
+        targetUp = Vector3.up;
 
         /*
          * Give the enemy a little downward velocity.
          */
 
-        rb.linearVelocity =
-            Vector3.down * 2f;
+        rb.linearVelocity = Vector3.down * 2f;
 
-        rb.angularVelocity =
-            Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
 
         /*
          * IMPORTANT:
@@ -943,8 +750,7 @@ public class EnemyLashing : MonoBehaviour
          * 3. Landing stun finishes
          */
 
-        state =
-            LashState.Falling;
+        state = LashState.Falling;
     }
 
     // =====================================================
@@ -960,14 +766,9 @@ public class EnemyLashing : MonoBehaviour
     // DURATION
     // =====================================================
 
-    public void SetLashDuration(
-        float duration)
+    public void SetLashDuration(float duration)
     {
-        lashTimer =
-            Mathf.Max(
-                0f,
-                duration
-            );
+        lashTimer = Mathf.Max(0f, duration);
     }
 
     // =====================================================
@@ -976,23 +777,15 @@ public class EnemyLashing : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        if (state ==
-            LashState.Normal)
+        if (state == LashState.Normal)
         {
             return;
         }
 
-        Gizmos.color =
-            Color.magenta;
+        Gizmos.color = Color.magenta;
 
-        Gizmos.DrawLine(
-            transform.position,
-            targetPosition
-        );
+        Gizmos.DrawLine(transform.position, targetPosition);
 
-        Gizmos.DrawSphere(
-            targetPosition,
-            0.1f
-        );
+        Gizmos.DrawSphere(targetPosition, 0.1f);
     }
 }
